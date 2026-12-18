@@ -70,16 +70,18 @@ set local role authenticated;
 
 select is((select count(*) from perfiles_privados where id = '11111111-1111-4111-8111-111111111111')::int, 0,
   'Bea no puede ver el perfil privado de Ana (ni su fecha de nacimiento)');
-select is((select nombre_visible from perfiles where id = '11111111-1111-4111-8111-111111111111'), 'Ana',
-  'Pero sí su perfil público');
+select is((select count(*) from perfiles where id = '11111111-1111-4111-8111-111111111111')::int, 0,
+  'Ni su perfil público: no son amigas ni están en la misma jam (v2_amigos)');
 select is((select count(*) from perfiles_privados)::int, 1,
   'Bea solo ve un perfil privado: el suyo');
 select lives_ok(
   $$ update perfiles set username = 'bea.vlc' where id = '22222222-2222-4222-8222-222222222222' $$,
   'Bea cambia su nombre de usuario');
 update perfiles set nombre_visible = 'Cambiado por Bea' where id = '11111111-1111-4111-8111-111111111111';
+reset role;
 select is((select nombre_visible from perfiles where id = '11111111-1111-4111-8111-111111111111'), 'Ana',
   'Pero no puede cambiar el perfil de Ana');
+set local role authenticated;
 
 -- ── 2. Alta y verificación de un local ──────────────────────────────────────
 
@@ -270,9 +272,12 @@ select is(
   (select array_agg(p.proname::text order by p.proname)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prosecdef),
-  array['borrar_mi_cuenta', 'cerrar_votacion', 'crear_jam', 'crear_local', 'crear_votacion', 'expulsar_de_jam',
-        'nuevo_enlace_jam', 'registrar_clic', 'salir_de_jam', 'unirse_a_jam', 'ver_jam_publica', 'votar'],
-  'En el esquema público solo quedan las funciones que usa la app (las de la jam, en 11_jam)');
+  array['bloquear', 'borrar_mi_cuenta', 'cerrar_votacion', 'crear_jam', 'crear_local', 'crear_votacion', 'desbloquear',
+        'expulsar_de_jam', 'invitar_a_jam', 'mi_enlace_amistad', 'mis_amigos', 'mis_bloqueados', 'mis_invitaciones_jam',
+        'nuevo_enlace_amistad', 'nuevo_enlace_jam', 'pedir_amistad', 'pedir_amistad_por_enlace', 'quitar_amistad',
+        'registrar_clic', 'responder_amistad', 'responder_invitacion_jam', 'salir_de_jam', 'unirse_a_jam',
+        'ver_enlace_amistad', 'ver_jam_publica', 'votar'],
+  'En el esquema público solo quedan las funciones que usa la app (las de la jam, en 11_jam; las de amigos, en 12_amigos)');
 select ok(
   not has_function_privilege('anon', 'public.borrar_mi_cuenta()', 'execute'),
   'Sin cuenta no se puede llamar a borrar_mi_cuenta');
