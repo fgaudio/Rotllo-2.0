@@ -17,12 +17,21 @@ import { VistaPreviaPlan } from '@/components/VistaPreviaPlan';
 import { es } from '@/i18n/es';
 import { ESTILOS_CARTEL, TEXTO_CARTEL_MAX } from '@/lib/cartel';
 import { formatearDia } from '@/lib/formatos';
-import { elegirFoto, quitarFotoDePlan, subirFotoDePlan, type FotoElegida } from '@/lib/fotos';
+import { elegirFoto, quitarFotoDePlan, subirFotoDePlan, usarFotoDePlan, type FotoElegida } from '@/lib/fotos';
 import { obtenerMisLocales, type Local } from '@/lib/locales';
 import {
+  actualizarSerieDesde,
   aFormulario,
   borrarBorrador,
   cancelarPlan,
+  cancelarSerieDesde,
+  dejarDeRepetir,
+  duplicarDatos,
+  MESES_HASTA,
+  proximasFechas,
+  repetirPlan,
+  REPETICIONES,
+  sumarMeses,
   cartelDe,
   DESCRIPCION_MAX,
   diasParaElegir,
@@ -44,24 +53,35 @@ import { espacio, radio, texto } from '@/theme/tokens';
 import { crearEstilos } from '@/theme/useTema';
 
 const CATEGORIAS = Object.keys(es.categorias) as (keyof typeof es.categorias)[];
-type Cargado = { locales: Local[]; plan: PlanLocal | null };
-const SIN_CARGAR: Cargado = { locales: [], plan: null };
+// `original`: el plan que se duplica (solo al crear uno nuevo con ?duplicar=<id>).
+type Cargado = { locales: Local[]; plan: PlanLocal | null; original: PlanLocal | null };
+const SIN_CARGAR: Cargado = { locales: [], plan: null, original: null };
+const NOMBRE_REPETICION = { 0: 'no', 1: 'semanal', 2: 'quincenal' } as const;
 
 // Crear o editar un plan (docs/panel-local.md). La ruta es /local/plan/nuevo?local=<id> para
 // uno nuevo y /local/plan/<id> para editar. El cartel se ve cambiar mientras se elige.
 export default function PlanDelLocalScreen() {
-  const { id, local: localParam } = useLocalSearchParams<{
+  const {
+    id,
+    local: localParam,
+    duplicar,
+  } = useLocalSearchParams<{
     id: string;
     local?: string;
+    duplicar?: string;
   }>();
   const { t } = useTranslation();
   const s = useEstilos();
   const esNuevo = id === 'nuevo';
 
   const cargar = useCallback(async (): Promise<Cargado> => {
-    const [locales, plan] = await Promise.all([obtenerMisLocales(), esNuevo ? null : obtenerPlanDeLocal(id)]);
-    return { locales, plan };
-  }, [id, esNuevo]);
+    const [locales, plan, original] = await Promise.all([
+      obtenerMisLocales(),
+      esNuevo ? null : obtenerPlanDeLocal(id),
+      esNuevo && duplicar ? obtenerPlanDeLocal(duplicar) : null,
+    ]);
+    return { locales, plan, original };
+  }, [id, esNuevo, duplicar]);
   const { datos: cargado, cargando, error, recargar } = useCarga(cargar, SIN_CARGAR);
 
   if (cargando) {
@@ -94,12 +114,13 @@ export default function PlanDelLocalScreen() {
       </View>
     );
   }
-  return <Formulario key={cargado.plan?.id ?? 'nuevo'} local={local} plan={cargado.plan} />;
+  return <Formulario key={cargado.plan?.id ?? 'nuevo'} local={local} plan={cargado.plan} original={cargado.original} />;
 }
 
 type Confirmacion = 'cancelar' | 'borrar' | null;
+type Alcance = 'solo' | 'siguientes'; // en un plan que se repite: «Solo esta fecha» o «Esta y las siguientes»
 
-function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
+function Formulario({ local, plan, original }: { local: Local; plan: PlanLocal | null; original: PlanLocal | null }) {
   const { t, i18n } = useTranslation();
   const s = useEstilos();
   const ahora = new Date();
@@ -107,7 +128,14 @@ function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
   const editable = situacion === 'borrador' || situacion === 'publicado';
   const verificado = local.estado === 'verificado';
 
-  const [datos, setDatos] = useState<DatosPlan>(() => (plan ? aFormulario(plan) : PLAN_VACIO));
+  const [datos, setDatos] = useState<DatosPlan>(() => (plan ? aFormulario(plan) : original ? duplicarDatos(original) : PLAN_VACIO));
+  // «Se repite» en un plan nuevo: hasta dentro de cuántos meses (null = sin fin).
+  const [mesesHasta, setMesesHasta] = useState<number | null>(null);
+  const serie = plan?.serie ?? null;
+  const [serieParada, setSerieParada] = useState(false);
+  const [parando, setParando] = useState(false);
+  // Al guardar cambios en una fecha de una serie, primero se pregunta a qué fechas se aplican.
+  const [pidiendoAlcance, setPidiendoAlcance] = useState(false);
   const [mal, setMal] = useState<CampoPlan[]>([]);
   const [guardando, setGuardando] = useState<'borrador' | 'publicar' | 'cambios' | null>(null);
   const [errorGuardar, setErrorGuardar] = useState<string | null>(null);
@@ -118,7 +146,9 @@ function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
   const [errorFoto, setErrorFoto] = useState<string | null>(null);
   // Un plan nuevo recibe su id al guardarse; se recuerda para no crearlo dos veces si la foto falla.
   const [idGuardado, setIdGuardado] = useState(plan?.id);
-  const fotoVisible = fotoNueva?.uri ?? (fotoQuitada ? null : (plan?.fotoUrl ?? null));
+  // Un plan duplicado usa la foto del original mientras no se elija otra.
+  const fotoHeredada = !plan && original?.fotoRuta ? { ruta: original.fotoRuta, url: original.fotoUrl } : null;
+  const fotoVisible = fotoNueva?.uri ?? (fotoQuitada ? null : (plan?.fotoUrl ?? fotoHeredada?.url ?? null));
   const [motivo, setMotivo] = useState('');
   const [viendoPrevia, setViendoPrevia] = useState(false);
   const [actuando, setActuando] = useState(false);
@@ -130,15 +160,22 @@ function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
   };
   const fallo = (campo: CampoPlan) => (mal.includes(campo) ? t(`misPlanes.errores.${campo}`) : null);
 
-  const guardar = async (modo: 'borrador' | 'publicar' | 'cambios') => {
+  // Lo que se guarda: en un plan nuevo que se repite, «hasta» sale del día elegido y los meses.
+  const repetirHasta = serie ? datos.repetirHasta : datos.repetir && mesesHasta && datos.dia ? sumarMeses(datos.dia, mesesHasta) : null;
+  const datosFinales: DatosPlan = { ...datos, repetirHasta };
+
+  const guardar = async (modo: 'borrador' | 'publicar' | 'cambios', alcance?: Alcance) => {
     if (guardando) return;
     // Al editar un plan ya publicado no se vuelve a exigir que la fecha sea futura si no se ha tocado.
-    const errores = validarPlan(datos, plan && modo === 'cambios' && aFormulario(plan).dia === datos.dia && aFormulario(plan).hora === datos.hora ? new Date(0) : ahora);
+    const errores = validarPlan(datosFinales, plan && modo === 'cambios' && aFormulario(plan).dia === datos.dia && aFormulario(plan).hora === datos.hora ? new Date(0) : ahora);
     setMal(errores);
     if (errores.length > 0) return setErrorGuardar(t('misPlanes.errores.revisa'));
+    // Una fecha de una serie activa: primero, ¿solo esta o también las siguientes?
+    if (serie && serie.activa && !serieParada && modo === 'cambios' && !alcance) return setPidiendoAlcance(true);
+    setPidiendoAlcance(false);
     setErrorGuardar(null);
     setGuardando(modo);
-    const resultado = await guardarPlan(local.id, datos, {
+    const resultado = await guardarPlan(local.id, datosFinales, {
       id: idGuardado,
       publicar: modo === 'publicar',
     });
@@ -163,9 +200,38 @@ function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
       }
     } else if (fotoQuitada && plan?.fotoUrl) {
       await quitarFotoDePlan(resultado.valor);
+    } else if (fotoHeredada && !fotoQuitada) {
+      const usada = await usarFotoDePlan(resultado.valor, fotoHeredada.ruta);
+      if (!usada.ok) {
+        setGuardando(null);
+        return setErrorGuardar(t('misPlanes.foto.errorSubir'));
+      }
+    }
+    // Y la repetición: va al final porque la serie copia la foto que ya tiene el plan.
+    if (!serie && datos.repetir) {
+      const repetido = await repetirPlan(resultado.valor, datos.repetir, repetirHasta);
+      if (!repetido.ok) {
+        setGuardando(null);
+        return setErrorGuardar(t('misPlanes.repetir.error'));
+      }
+    } else if (serie && alcance === 'siguientes') {
+      const actualizado = await actualizarSerieDesde(resultado.valor);
+      if (!actualizado.ok) {
+        setGuardando(null);
+        return setErrorGuardar(t('misPlanes.errores.red'));
+      }
     }
     setGuardando(null);
     router.back();
+  };
+
+  const pararSerie = async () => {
+    if (!serie || parando) return;
+    setParando(true);
+    const resultado = await dejarDeRepetir(serie.id);
+    setParando(false);
+    if (!resultado.ok) return setErrorGuardar(t(resultado.error === 'sin-permiso' ? 'misPlanes.errores.sinPermiso' : 'misPlanes.errores.red'));
+    setSerieParada(true);
   };
 
   const elegir = async () => {
@@ -183,10 +249,15 @@ function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
     setErrorFoto(null);
   };
 
-  const confirmar = async () => {
+  const confirmar = async (alcance: Alcance = 'solo') => {
     if (!plan || actuando) return;
     setActuando(true);
-    const resultado = confirmando === 'cancelar' ? await cancelarPlan(plan.id, motivo) : await borrarBorrador(plan.id);
+    const resultado =
+      confirmando === 'cancelar'
+        ? alcance === 'siguientes'
+          ? await cancelarSerieDesde(plan.id, motivo)
+          : await cancelarPlan(plan.id, motivo)
+        : await borrarBorrador(plan.id);
     setActuando(false);
     if (!resultado.ok) return setErrorGuardar(t(resultado.error === 'sin-permiso' ? 'misPlanes.errores.sinPermiso' : 'misPlanes.errores.red'));
     router.back();
@@ -198,6 +269,9 @@ function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
   // Si el plan que se edita es de un día que ya no está en la lista (pasado o muy lejano), se añade.
   const diasConElegido = datos.dia && !dias.includes(datos.dia) ? [datos.dia, ...dias] : dias;
   const noche = datos.dia ? nocheALaQuePertenece(datos.dia, datos.hora) : null;
+  const diaCorto = (clave: string) => formatearDia(new Date(`${clave}T00:00:00Z`), i18n.language, 'agenda').replace(/^(\p{L}{3})\p{L}*/u, '$1');
+  const repite = serie ? t(serie.cadaSemanas === 2 ? 'misPlanes.repetir.serieQuincenal' : 'misPlanes.repetir.serieSemanal') : '';
+  const textoSerie = serie?.hasta ? t('misPlanes.repetir.serieHasta', { repite, dia: formatearDia(new Date(`${serie.hasta}T00:00:00Z`), i18n.language, 'largo') }) : repite;
 
   const vistaPrevia = {
     id: plan?.id ?? `nuevo-${local.id}`,
@@ -224,6 +298,7 @@ function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
             ) : null}
             {!editable ? <Text style={s.aviso}>{t('misPlanes.yaNoEditable')}</Text> : null}
             {editable && !verificado ? <Text style={s.aviso}>{t('misPlanes.sinVerificar')}</Text> : null}
+            {original ? <Text style={s.aviso}>{t('misPlanes.duplicado')}</Text> : null}
             {editable ? (
               <Boton
                 titulo={t('misPlanes.vistaPrevia.boton')}
@@ -314,6 +389,64 @@ function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
                   dia: formatearDia(noche, i18n.language, 'agenda'),
                 })}
               </Text>
+            ) : null}
+
+            {/* Se repite (docs/panel-local.md, ronda 5) */}
+            {serie ? (
+              <View style={s.grupo}>
+                <Text style={s.etiqueta}>{t('misPlanes.repetir.titulo')}</Text>
+                {serie.activa && !serieParada ? (
+                  <>
+                    <Text style={s.ayuda}>{textoSerie}</Text>
+                    {editable ? (
+                      <Boton titulo={t('misPlanes.repetir.dejar')} ayuda={t('misPlanes.repetir.dejarAyuda')} icono="stop-circle-outline" variante="superficie" compacto cargando={parando} onPress={pararSerie} />
+                    ) : null}
+                  </>
+                ) : (
+                  <Text style={s.ayuda} accessibilityLiveRegion="polite">
+                    {serieParada ? `${t('misPlanes.repetir.dejarHecho')} ` : ''}
+                    {t('misPlanes.repetir.parada')}
+                  </Text>
+                )}
+              </View>
+            ) : editable ? (
+              <View style={s.grupo}>
+                <Text style={s.etiqueta}>{t('misPlanes.repetir.titulo')}</Text>
+                <View style={s.chips} accessibilityRole="radiogroup">
+                  {REPETICIONES.map((cada) => (
+                    <Chip key={cada} etiqueta={t(`misPlanes.repetir.${NOMBRE_REPETICION[cada]}`)} activo={datos.repetir === cada} onPress={() => cambiar({ repetir: cada }, 'repetirHasta')} />
+                  ))}
+                </View>
+                {datos.repetir ? (
+                  <>
+                    <Text style={s.etiqueta}>{t('misPlanes.repetir.hasta')}</Text>
+                    <View style={s.chips} accessibilityRole="radiogroup">
+                      {MESES_HASTA.map((meses) => (
+                        <Chip
+                          key={meses ?? 'sin-fin'}
+                          etiqueta={meses ? t('misPlanes.repetir.meses', { count: meses }) : t('misPlanes.repetir.sinFin')}
+                          activo={mesesHasta === meses}
+                          onPress={() => {
+                            setMesesHasta(meses);
+                            cambiar({}, 'repetirHasta');
+                          }}
+                        />
+                      ))}
+                    </View>
+                    {datos.dia ? (
+                      <Text style={s.ayuda}>
+                        {t('misPlanes.repetir.proximas', { fechas: proximasFechas(datos.dia, datos.repetir, repetirHasta).map(diaCorto).join(', ') })}
+                      </Text>
+                    ) : null}
+                    <Text style={s.ayuda}>{t('misPlanes.repetir.ayuda')}</Text>
+                    {fallo('repetirHasta') ? (
+                      <Text style={s.error} accessibilityRole="alert">
+                        {fallo('repetirHasta')}
+                      </Text>
+                    ) : null}
+                  </>
+                ) : null}
+              </View>
             ) : null}
           </Seccion>
 
@@ -430,7 +563,14 @@ function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
                   </>
                 ) : null}
                 <Boton titulo={confirmando === 'cancelar' ? t('misPlanes.cancelarNo') : t('misPlanes.borrarNo')} variante="superficie" desactivado={actuando} onPress={() => setConfirmando(null)} />
-                <Boton titulo={confirmando === 'cancelar' ? t('misPlanes.cancelarSi') : t('misPlanes.borrarSi')} variante="peligro" cargando={actuando} onPress={confirmar} />
+                {confirmando === 'cancelar' && serie && serie.activa && !serieParada ? (
+                  <>
+                    <Boton titulo={t('misPlanes.repetir.cancelarSolo')} variante="peligro" cargando={actuando} onPress={() => confirmar('solo')} />
+                    <Boton titulo={t('misPlanes.repetir.cancelarSiguientes')} variante="peligro" desactivado={actuando} onPress={() => confirmar('siguientes')} />
+                  </>
+                ) : (
+                  <Boton titulo={confirmando === 'cancelar' ? t('misPlanes.cancelarSi') : t('misPlanes.borrarSi')} variante="peligro" cargando={actuando} onPress={() => confirmar()} />
+                )}
               </View>
             ) : (
               <Boton
@@ -449,7 +589,16 @@ function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
                 {errorGuardar}
               </Text>
             ) : null}
-            {situacion === 'publicado' ? (
+            {pidiendoAlcance ? (
+              <View style={s.grupo}>
+                <Text style={s.etiqueta} accessibilityRole="header">
+                  {t('misPlanes.repetir.alcance')}
+                </Text>
+                <Boton titulo={t('misPlanes.repetir.siguientes')} onPress={() => guardar('cambios', 'siguientes')} />
+                <Boton titulo={t('misPlanes.repetir.soloEsta')} variante="superficie" onPress={() => guardar('cambios', 'solo')} />
+                <Boton titulo={t('comun.volver')} variante="texto" onPress={() => setPidiendoAlcance(false)} />
+              </View>
+            ) : situacion === 'publicado' ? (
               <Boton titulo={t('misPlanes.guardarCambios')} cargando={guardando === 'cambios'} onPress={() => guardar('cambios')} />
             ) : (
               <View style={s.dosColumnas}>

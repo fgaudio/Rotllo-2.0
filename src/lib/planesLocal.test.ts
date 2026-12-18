@@ -12,6 +12,10 @@ import {
   nocheALaQuePertenece,
   PLAN_VACIO,
   planParaVistaPrevia,
+  proximasFechas,
+  sumarDias,
+  sumarMeses,
+  duplicarDatos,
   situacionDe,
   validarPlan,
   type DatosPlan,
@@ -135,6 +139,8 @@ describe('editar un plan guardado', () => {
     urlTicketera: 'https://entradas.es/techno',
     cartel: { estilo: 'cinta', color: 'azul', texto: 'Techno hasta las 6' },
     fotoUrl: null,
+    fotoRuta: null,
+    serie: null,
     estado: 'publicado',
     motivoCancelacion: null,
     clics: 12,
@@ -227,5 +233,44 @@ describe('la vista previa', () => {
   test('un plan que ya existe conserva su id', () => {
     const v = planParaVistaPrevia(PLAN_VACIO, local, { id: 'p9', fotoUrl: null, ahora, rellenos });
     expect(v.plan.id).toBe('p9');
+  });
+});
+
+describe('los planes que se repiten', () => {
+  const base = { ...PLAN_VACIO, titulo: 'Karaoke', categoria: 'fiesta', dia: '2026-11-20', hora: '22:00' };
+  const ahora = new Date('2026-11-18T12:00:00Z');
+
+  test('sumar días y meses en el calendario, sin líos con el cambio de hora', () => {
+    expect(sumarDias('2026-10-22', 7)).toBe('2026-10-29'); // la semana del cambio de hora
+    expect(sumarDias('2026-12-28', 7)).toBe('2027-01-04');
+    expect(sumarMeses('2026-11-20', 2)).toBe('2027-01-20');
+    expect(sumarMeses('2027-01-31', 1)).toBe('2027-02-28'); // no existe el 31 de febrero
+  });
+
+  test('las próximas fechas: cada semana, cada dos y con fecha de fin', () => {
+    expect(proximasFechas('2026-11-20', 1, null)).toEqual(['2026-11-20', '2026-11-27', '2026-12-04', '2026-12-11']);
+    expect(proximasFechas('2026-11-20', 2, null, 3)).toEqual(['2026-11-20', '2026-12-04', '2026-12-18']);
+    expect(proximasFechas('2026-11-20', 1, '2026-12-01')).toEqual(['2026-11-20', '2026-11-27']);
+    expect(proximasFechas('2026-11-20', 0, null)).toEqual(['2026-11-20']);
+  });
+
+  test('una fecha de fin que deja una sola fecha no vale', () => {
+    expect(validarPlan({ ...base, repetir: 1, repetirHasta: '2026-11-25' }, ahora)).toEqual(['repetirHasta']);
+    expect(validarPlan({ ...base, repetir: 1, repetirHasta: '2026-11-27' }, ahora)).toEqual([]);
+    expect(validarPlan({ ...base, repetir: 2, repetirHasta: '2026-11-27' }, ahora)).toEqual(['repetirHasta']);
+    expect(validarPlan({ ...base, repetir: 1, repetirHasta: null }, ahora)).toEqual([]);
+    expect(validarPlan({ ...base, repetir: 0, repetirHasta: '2026-11-21' }, ahora)).toEqual([]); // sin repetir, no cuenta
+  });
+
+  test('un plan de una serie vuelve al formulario con su repetición', () => {
+    const enSerie: PlanLocal = {
+      id: 's1', titulo: 'Karaoke', descripcion: '', categoria: 'fiesta', empiezaEn: '2026-11-20T21:00:00Z', terminaEn: null,
+      esGratis: true, precioDesdeCentimos: null, edadMinima: 18, modoEntradas: 'ninguna', urlTicketera: null, cartel: null,
+      fotoUrl: 'https://x/planes/p0/flyer.jpg', fotoRuta: 'p0/flyer.jpg', serie: { id: 'se1', cadaSemanas: 2, activa: true, hasta: '2027-01-31' },
+      estado: 'publicado', motivoCancelacion: null, clics: 0,
+    };
+    expect(aFormulario(enSerie)).toMatchObject({ repetir: 2, repetirHasta: '2027-01-31' });
+    const copia = duplicarDatos(enSerie);
+    expect(copia).toMatchObject({ titulo: 'Karaoke', hora: '22:00', dia: null, repetir: 0, repetirHasta: null });
   });
 });

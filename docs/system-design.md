@@ -101,6 +101,8 @@ erDiagram
   locales ||--o{ planes : "publica"
   categorias ||--o{ planes : "clasifica"
   planes ||--o{ fotos_plan : "tiene"
+  locales ||--o{ series_plan : "repite"
+  series_plan |o--o{ planes : "crea las fechas"
   perfiles ||--o{ favoritos : "guarda"
   planes ||--o{ favoritos : "es guardado"
 
@@ -263,8 +265,26 @@ Las traducciones al inglés y al italiano son una primera propuesta: conviene qu
 | `publicado_en`, `cancelado_en` | timestamptz | |
 | `creado_por` | uuid → perfiles | |
 | `creado_en`, `actualizado_en` | timestamptz | |
+| `serie_id` | uuid → series_plan, opcional | Si el plan es una fecha de un plan que se repite. |
+| `serie_fecha` | date, opcional | El día que le toca dentro de la serie. No cambia aunque se mueva la hora de esa fecha. Único con `serie_id`: nunca hay dos fechas iguales. |
 
 Tiene índices por `ubicacion` (de tipo GIST, para el mapa), por `empieza_en` y por (`estado`, `empieza_en`).
+
+**`series_plan`**: un plan que se repite («Karaoke, cada jueves»). Es la plantilla: cada fecha es una fila normal de `planes`, así que el feed, la ficha, guardar y los clics funcionan igual (docs/panel-local.md, ronda 5).
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `id` | uuid PK | |
+| `local_id` | uuid → locales | |
+| `cada_semanas` | int | 1 (cada semana) o 2 (cada dos semanas). |
+| `primer_dia`, `hora`, `hora_fin` | date, time | En hora de Valencia. Si `hora_fin` es antes que `hora`, termina al día siguiente. |
+| `hasta` | date, opcional | Último día posible. Vacío = sin fin. |
+| `activa` | bool | `false` = «Dejar de repetir»: no se crean más fechas (las publicadas se quedan). |
+| `categoria_id`, `titulo`, `descripcion`, `es_gratis`, `precio_desde_centimos`, `edad_minima`, `modo_entradas`, `url_ticketera`, `cartel` | | Lo que llevará cada fecha nueva. Solo `ninguna` o `enlace_externo`. |
+| `foto_path` | text, opcional | La foto que comparten las fechas (está en la carpeta del plan que la subió). |
+| `creado_por`, `creado_en`, `actualizado_en` | | |
+
+`privado.generar_fechas_serie(serie)` mantiene creadas y publicadas las fechas de las próximas 4 semanas. Se ejecuta al publicar y cada día con `pg_cron` (03:15 UTC). No duplica nada, no vuelve a crear una fecha cancelada y no crea nada si la serie está parada, se acabó o el local ya no está verificado.
 
 **`fotos_plan`**
 
@@ -546,7 +566,8 @@ El admin puede leer y cambiar todo en todas las tablas (`es_admin()`). No se rep
 | `miembros_local` | Miembros de ese local | Propietario de ese local | Propietario | Propietario (sin quitar al último propietario) |
 | `categorias` | Todos | Admin | Admin | Admin |
 | `planes` | Todos, si `estado` ≠ `borrador` y el local está verificado. Los miembros del local ven también sus borradores. | Editor o propietario del local | Editor o propietario. Solo puede pasar a `publicado` si el local está `verificado`. | Editor o propietario, solo en `borrador` |
-| `fotos_plan` | Igual que su plan | Editor o propietario | Editor o propietario | Editor o propietario |
+| `fotos_plan` | Igual que su plan | Editor o propietario. La foto tiene que estar en la carpeta de un plan del mismo local. | Editor o propietario | Editor o propietario |
+| `series_plan` | Miembros del local | Editor o propietario, mediante `crear_serie()` | Editor o propietario | — (se para, no se borra) |
 | `favoritos` | Uno mismo | Uno mismo | — | Uno mismo |
 | `tipos_entrada` · v2 | Todos, si el plan es visible | Editor o propietario | Editor o propietario. Sin bajar `cantidad_total` por debajo de lo vendido. | Solo si no hay ventas |
 | `compras` · v2 | El comprador. Propietario y editor del local de ese plan. | **Nadie desde la app**: solo la Edge Function `crear-compra`. | Solo las Edge Functions | — |
@@ -586,6 +607,9 @@ Algunas acciones son demasiado delicadas para una regla simple: tienen que hacer
 |---|---|---|
 | `crear_local(datos)` | SQL | Crea el local en `pendiente` y su fila en `locales_privado`, y te añade como `propietario`. Todo de una vez. |
 | `planes_cercanos(lat, lng, radio, filtros)` | SQL | Busca para el mapa y el feed. Filtros: hoy, este finde, categoría, gratis/pago, distancia. |
+| `crear_serie(plan, cada_semanas, hasta)` | SQL | Convierte un plan guardado en la primera fecha de una serie y, si está publicado, crea las de las próximas 4 semanas. |
+| `actualizar_serie_desde(plan)` | SQL | «Esta y las siguientes»: copia los datos de esa fecha a la plantilla y a las fechas siguientes no canceladas. Devuelve las fotos que ya no usa nadie, para borrarlas. |
+| `cancelar_serie_desde(plan, motivo)` | SQL | Cancela esa fecha y las siguientes, y para la serie. |
 | `crear-compra` · v2 | Edge Function | Comprueba el stock, reserva las entradas, calcula los gastos de gestión y crea el pago en Stripe. |
 | `solicitar-devolucion` · v2 | Edge Function | Comprueba que el plan admite devoluciones, que está en plazo y que ninguna entrada se ha usado. Devuelve el subtotal, anula las entradas y libera el stock. |
 | `stripe-webhook` · v2 | Edge Function | Recibe "pago correcto" o "pago fallido" de Stripe y crea o libera las entradas. |
@@ -608,7 +632,7 @@ Implementado en `supabase/migrations/` y probado con los tests de `supabase/test
 - **Funciones de ayuda de las reglas**: en el esquema `privado`, fuera de la API. En `public` solo quedan `crear_local` (con cuenta) y `registrar_clic` (todos).
 - **`locales_privado`**: no tiene `notas_verificacion`. El dueño del local puede leer esa tabla, así que las notas internas no podían ir ahí. Si el admin necesita notas, irán en una tabla solo para admins.
 - **Edad mínima y dirección de un plan**: si no se indican, se copian del local al crear el plan.
-- **Fotos**: van en Storage con carpetas por id (`planes/{plan_id}/…`, `locales/{local_id}/…`, `avatares/{user_id}/…`). Quién puede subir se comprueba en la base de datos.
+- **Fotos**: van en Storage con carpetas por id (`planes/{plan_id}/…`, `locales/{local_id}/…`, `avatares/{user_id}/…`). Quién puede subir se comprueba en la base de datos. Desde los planes que se repiten, varias fechas (o un plan duplicado) comparten un mismo archivo: solo dentro del mismo local, y el archivo no se puede borrar mientras alguna fecha o serie lo use.
 - **Registro con email**: la app manda `fecha_nacimiento` en los datos del registro, y si es de un menor, la cuenta no se crea. Con Google, el perfil queda `incompleto` hasta que se pone la fecha.
 
 ## 4. Flujos principales

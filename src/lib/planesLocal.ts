@@ -9,6 +9,15 @@ import type { ConfigCartel, EstiloCartel, ModoEntradas, Plan } from './tipos';
 
 export type EstadoPlan = 'borrador' | 'publicado' | 'cancelado' | 'finalizado';
 
+// «Se repite»: 0 = no; 1 = cada semana; 2 = cada dos semanas.
+export type Repeticion = 0 | 1 | 2;
+export const REPETICIONES: Repeticion[] = [0, 1, 2];
+// La fecha de fin de la repetición, en meses desde la primera fecha (null = sin fin).
+export const MESES_HASTA = [null, 1, 2, 3] as const;
+
+// La serie de la que es una fecha (docs/panel-local.md, ronda 5).
+export type SeriePlan = { id: string; cadaSemanas: 1 | 2; activa: boolean; hasta: string | null };
+
 // Un plan tal como lo ve su local (incluye borradores y cuántos clics lleva "Pillar entrada").
 export type PlanLocal = {
   id: string;
@@ -24,6 +33,8 @@ export type PlanLocal = {
   urlTicketera: string | null;
   cartel: ConfigCartel | null;
   fotoUrl: string | null; // la foto o el flyer que ha subido el local, si hay
+  fotoRuta: string | null; // dónde está en Storage (para compartirla al duplicar)
+  serie: SeriePlan | null; // si se repite
   estado: EstadoPlan;
   motivoCancelacion: string | null;
   clics: number;
@@ -45,9 +56,11 @@ export type DatosPlan = {
   cartelEstilo: EstiloCartel | null; // null = lo decide la app
   cartelColor: string | null;
   cartelTexto: string;
+  repetir: Repeticion; // solo cuenta en un plan que aún no se repite
+  repetirHasta: string | null; // último día posible, "2027-01-29"; null = sin fin
 };
 
-export type CampoPlan = 'titulo' | 'categoria' | 'dia' | 'hora' | 'horaFin' | 'precio' | 'urlTicketera' | 'cartelTexto';
+export type CampoPlan = 'titulo' | 'categoria' | 'dia' | 'hora' | 'horaFin' | 'precio' | 'urlTicketera' | 'cartelTexto' | 'repetirHasta';
 
 export const EDADES = [18, 21, 23, 25] as const;
 export const TITULO_MAX = 80;
@@ -69,6 +82,8 @@ export const PLAN_VACIO: DatosPlan = {
   cartelEstilo: null,
   cartelColor: null,
   cartelTexto: '',
+  repetir: 0,
+  repetirHasta: null,
 };
 
 // ── Sin red ─────────────────────────────────────────────────────────────────
@@ -151,7 +166,40 @@ export function validarPlan(datos: DatosPlan, ahora: Date): CampoPlan[] {
   if (!datos.gratis && leerPrecio(datos.precio) === null) mal.push('precio');
   if (datos.conTicketera && !leerEnlace(datos.urlTicketera)) mal.push('urlTicketera');
   if (datos.cartelTexto.trim().length > TEXTO_CARTEL_MAX) mal.push('cartelTexto');
+  // Con fecha de fin, que deje al menos una fecha más que la primera.
+  if (datos.repetir && datos.repetirHasta && datos.dia && datos.repetirHasta < sumarDias(datos.dia, 7 * datos.repetir)) mal.push('repetirHasta');
   return mal;
+}
+
+// "2026-11-20" + 7 → "2026-11-27". Días de calendario, sin horas (no le afecta el cambio de hora).
+export function sumarDias(dia: string, dias: number): string {
+  const d = new Date(`${dia}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
+}
+
+// "2026-11-20" + 2 meses → "2027-01-20". Si ese día no existe (31 de febrero), el último del mes.
+export function sumarMeses(dia: string, meses: number): string {
+  const [y, m, d] = dia.split('-').map(Number);
+  const ultimo = new Date(Date.UTC(y, m - 1 + meses + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + meses, Math.min(d, ultimo))).toISOString().slice(0, 10);
+}
+
+// Las próximas fechas de un plan que se repite, empezando por la primera: para enseñarlas en el formulario.
+export function proximasFechas(dia: string, repetir: Repeticion, hasta: string | null, cuantas = 4): string[] {
+  if (!repetir) return [dia];
+  const fechas: string[] = [];
+  for (let i = 0; fechas.length < cuantas; i++) {
+    const fecha = sumarDias(dia, 7 * repetir * i);
+    if (hasta && fecha > hasta) break;
+    fechas.push(fecha);
+  }
+  return fechas;
+}
+
+// «Duplicar plan»: los mismos datos y la misma foto, pero sin día y sin repetirse.
+export function duplicarDatos(plan: PlanLocal): DatosPlan {
+  return { ...aFormulario(plan), dia: null, repetir: 0, repetirHasta: null };
 }
 
 // El cartel tal como se guarda: solo lo que el local ha elegido; null si lo deja todo automático.
@@ -186,6 +234,8 @@ export function aFormulario(plan: PlanLocal): DatosPlan {
     cartelEstilo: plan.cartel?.estilo ?? null,
     cartelColor: plan.cartel?.color ?? null,
     cartelTexto: plan.cartel?.texto ?? '',
+    repetir: plan.serie?.cadaSemanas ?? 0,
+    repetirHasta: plan.serie?.hasta ?? null,
   };
 }
 
@@ -278,11 +328,14 @@ type FilaPlan = {
   categorias: { slug: string } | null;
   clics_ticketera: { count: number }[] | null;
   fotos_plan: { storage_path: string; orden: number }[] | null;
+  series_plan: { id: string; cada_semanas: 1 | 2; activa: boolean; hasta: string | null } | null;
 };
 const COLUMNAS =
-  'id, titulo, descripcion, empieza_en, termina_en, es_gratis, precio_desde_centimos, edad_minima, modo_entradas, url_ticketera, cartel, estado, motivo_cancelacion, categorias (slug), clics_ticketera (count), fotos_plan (storage_path, orden)';
+  'id, titulo, descripcion, empieza_en, termina_en, es_gratis, precio_desde_centimos, edad_minima, modo_entradas, url_ticketera, cartel, estado, motivo_cancelacion, categorias (slug), clics_ticketera (count), fotos_plan (storage_path, orden), series_plan (id, cada_semanas, activa, hasta)';
 
 function aPlanLocal(f: FilaPlan): PlanLocal {
+  const ruta = [...(f.fotos_plan ?? [])].sort((a, b) => a.orden - b.orden)[0]?.storage_path ?? null;
+  const serie = f.series_plan;
   return {
     id: f.id,
     titulo: f.titulo,
@@ -296,7 +349,9 @@ function aPlanLocal(f: FilaPlan): PlanLocal {
     modoEntradas: f.modo_entradas,
     urlTicketera: f.url_ticketera,
     cartel: f.cartel,
-    fotoUrl: urlDeFoto([...(f.fotos_plan ?? [])].sort((a, b) => a.orden - b.orden)[0]?.storage_path),
+    fotoUrl: urlDeFoto(ruta),
+    fotoRuta: ruta,
+    serie: serie ? { id: serie.id, cadaSemanas: serie.cada_semanas, activa: serie.activa, hasta: serie.hasta } : null,
     estado: f.estado,
     motivoCancelacion: f.motivo_cancelacion,
     clics: f.clics_ticketera?.[0]?.count ?? 0,
@@ -349,6 +404,56 @@ export async function guardarPlan(localId: string, datos: DatosPlan, opciones: {
     if (error) return { ok: false, error: tipoDeError(error) };
     if (data.length !== 1) return { ok: false, error: 'sin-permiso' };
     return { ok: true, valor: data[0].id as string };
+  } catch {
+    return { ok: false, error: 'red' };
+  }
+}
+
+// «Se repite»: convierte un plan ya guardado en la primera fecha de una serie. Si está publicado,
+// la base de datos crea ya las fechas de las próximas 4 semanas (y luego cada día, sola).
+export async function repetirPlan(planId: string, cadaSemanas: 1 | 2, hasta: string | null): Promise<Resultado> {
+  if (!supabase) return { ok: false, error: 'sin-servicio' };
+  try {
+    const { error } = await supabase.rpc('crear_serie', { p_plan: planId, p_cada_semanas: cadaSemanas, p_hasta: hasta });
+    return error ? { ok: false, error: tipoDeError(error) } : { ok: true, valor: undefined };
+  } catch {
+    return { ok: false, error: 'red' };
+  }
+}
+
+// «Esta y las siguientes»: después de guardar esta fecha, copia sus datos a las siguientes.
+// La base de datos devuelve las fotos que ya no usa ninguna fecha: se borran de Storage.
+export async function actualizarSerieDesde(planId: string): Promise<Resultado> {
+  if (!supabase) return { ok: false, error: 'sin-servicio' };
+  try {
+    const { data, error } = await supabase.rpc('actualizar_serie_desde', { p_plan: planId });
+    if (error) return { ok: false, error: tipoDeError(error) };
+    const sueltas = (data as string[] | null) ?? [];
+    if (sueltas.length > 0) await supabase.storage.from('planes').remove(sueltas); // si falla, solo queda un archivo sin usar
+    return { ok: true, valor: undefined };
+  } catch {
+    return { ok: false, error: 'red' };
+  }
+}
+
+// «Cancelar esta y las siguientes»: también para la serie.
+export async function cancelarSerieDesde(planId: string, motivo: string): Promise<Resultado> {
+  if (!supabase) return { ok: false, error: 'sin-servicio' };
+  try {
+    const { error } = await supabase.rpc('cancelar_serie_desde', { p_plan: planId, p_motivo: motivo.trim() || null });
+    return error ? { ok: false, error: tipoDeError(error) } : { ok: true, valor: undefined };
+  } catch {
+    return { ok: false, error: 'red' };
+  }
+}
+
+// «Dejar de repetir»: no se crean más fechas. Las ya publicadas se quedan.
+export async function dejarDeRepetir(serieId: string): Promise<Resultado> {
+  if (!supabase) return { ok: false, error: 'sin-servicio' };
+  try {
+    const { data, error } = await supabase.from('series_plan').update({ activa: false }).eq('id', serieId).select('id');
+    if (error) return { ok: false, error: tipoDeError(error) };
+    return data.length === 1 ? { ok: true, valor: undefined } : { ok: false, error: 'sin-permiso' };
   } catch {
     return { ok: false, error: 'red' };
   }

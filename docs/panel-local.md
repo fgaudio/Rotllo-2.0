@@ -96,7 +96,7 @@ Tampoco ha hecho falta ninguna migración.
 
 ### Fuera de esta ronda
 
-Subir una foto o un flyer (ronda 3), repetir un plan cada semana, duplicar un plan y cambiar la dirección de un plan concreto (hoy usa siempre la del local). La vista previa completa llegó en la ronda 4.
+Subir una foto o un flyer (ronda 3), repetir un plan cada semana y duplicar un plan (ronda 5), y cambiar la dirección de un plan concreto (hoy usa siempre la del local). La vista previa completa llegó en la ronda 4.
 
 ## Ronda 3: la foto o el flyer
 
@@ -183,3 +183,49 @@ Sin migraciones ni paquetes nuevos: no hace falta rehacer la development build.
 ### Fuera de esta ronda
 
 Ver la vista previa en claro y en oscuro a la vez, y en otros tamaños de pantalla.
+
+## Ronda 5: planes que se repiten y duplicar
+
+### Cómo funciona
+
+1. En el formulario, al final de «Cuándo», **«Se repite»**: «No», «Cada semana» o «Cada dos semanas». Con repetición, **«Hasta»**: «Sin fin», «1 mes», «2 meses» o «3 meses», y una línea con las próximas fechas («Próximas fechas: sáb 19, sáb 26, sáb 2, sáb 9…»).
+2. Al **publicar**, Rotllo crea y publica sola las fechas de las **próximas 4 semanas**. Cada día, de madrugada, añade la que toque para que siempre haya 4 semanas por delante.
+3. Cada fecha es un plan normal: sale en el feed, se guarda, se comparte y cuenta sus clics por separado. En «Tus planes» lleva la marca «Se repite».
+4. **Editar una fecha** pregunta **«Solo esta fecha»** o **«Esta y las siguientes»**. Con «Esta y las siguientes» cambian esa fecha, las que vienen después (menos las canceladas) y las que se creen a partir de ahora. Una hora nueva vale para todas; el día no se mueve (cada fecha conserva el suyo).
+5. **Cancelar una fecha** pregunta lo mismo. «Cancelar esta y las siguientes» cancela esas fechas y para la serie.
+6. **«Dejar de repetir»** (en la propia fecha, en «Se repite»): no se crean más fechas. Las ya publicadas se quedan, porque puede haber gente que las guardó; se pueden cancelar una a una.
+7. **«Duplicar plan»** (el botón de copiar en cada plan de «Tus planes») abre un plan nuevo con los mismos datos y la misma foto, sin día y sin repetirse.
+
+### Decisiones
+
+- **Cada fecha es una fila de `planes`** con `serie_id`, no un plan con «reglas de repetición». Así no cambia nada para la gente: el feed, los filtros, guardar y los clics ya funcionaban con planes normales.
+- **4 semanas por delante**, ni más ni menos: suficientes para que se vea en «Lo que viene» y se pueda guardar, y pocas para que un cambio de última hora no haya que repetirlo en 20 fechas.
+- **Nunca se duplica una fecha:** cada fecha guarda el día que le toca (`serie_fecha`) y la base de datos no deja dos iguales. Por eso se puede ejecutar la tarea tantas veces como haga falta.
+- **Una fecha cancelada no vuelve:** sigue existiendo, cancelada, para avisar a quien la guardó, y su día ya está ocupado.
+- **Si el local deja de estar verificado, no se crean fechas nuevas** (las publicadas se quedan como estaban).
+- **La tarea de cada día usa `pg_cron`** (03:15 UTC, de madrugada en Valencia). La migración solo la programa si `pg_cron` está instalado: en el Postgres de pruebas no está y no falla; en Supabase sí.
+- **Fotos compartidas:** las fechas de una serie (y un plan duplicado) usan el mismo archivo, sin subirlo otra vez. Para que quitar la foto de una fecha no rompa las demás, **Storage no deja borrar un archivo mientras alguna fecha o serie lo use**. La regla de seguridad S8 (cada foto en la carpeta de su plan) pasa a ser «en la carpeta de un plan **del mismo local**»: sigue sin poder usarse una foto de otro local ni de otra web.
+- **Cambiar la repetición de una serie ya creada** (de semanal a quincenal, o la fecha de fin) no se puede: se para la serie y se crea otra.
+
+### Dónde está cada cosa
+
+| Archivo | Qué hace |
+|---|---|
+| `supabase/migrations/20261218120000_v1_planes_que_se_repiten.sql` | La tabla `series_plan`, las columnas de `planes`, la creación de fechas, las funciones de la app, la regla de las fotos y `pg_cron` |
+| `supabase/tests/database/10_planes_que_se_repiten.test.sql` | 51 tests de todo lo anterior |
+| `src/lib/planesLocal.ts` | Las próximas fechas, «Hasta», duplicar y las llamadas `repetirPlan`, `actualizarSerieDesde`, `cancelarSerieDesde` y `dejarDeRepetir` |
+| `src/lib/fotos.ts` | `usarFotoDePlan`: el plan duplicado usa la foto del original |
+| `src/app/local/plan/[id].tsx` | «Se repite», la pregunta «Solo esta fecha / Esta y las siguientes», cancelar y «Dejar de repetir» |
+| `src/components/PlanesDelLocal.tsx` | La marca «Se repite» y el botón «Duplicar plan» |
+
+**Para el Supabase real hace falta aplicar la migración** (todavía no está aplicada) y comprobar que `pg_cron` está activado en el proyecto (Database → Extensions).
+
+### Probado
+
+- **Tests:** 51 nuevos de la base de datos (en total 262, todos pasan) y 4 nuevos de la app (187 en total).
+- **En el navegador, con un Supabase simulado** (no se tocó el real): crear un plan semanal hasta dentro de 2 meses y que se llame a `crear_serie`; editar una fecha de una serie y que pregunte antes de guardar; «Esta y las siguientes»; cancelar esta y las siguientes; «Dejar de repetir»; la marca en la lista; y duplicar un plan con su foto.
+- **No probado:** contra el Supabase real (la migración no está aplicada), la tarea diaria de `pg_cron` de verdad y en un móvil.
+
+### Fuera de esta ronda
+
+Repetir cada mes o ciertos días de la semana, cambiar la repetición de una serie ya creada, y avisar a quien guardó una fecha cuando cambia o se cancela (llegará con las notificaciones).

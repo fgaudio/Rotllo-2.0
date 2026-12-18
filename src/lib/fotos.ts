@@ -92,7 +92,20 @@ export async function subirFotoDePlan(planId: string, foto: FotoElegida): Promis
   }
 }
 
-// Quita la foto: el plan vuelve a su cartel generado.
+// «Duplicar plan»: el plan nuevo usa la misma foto que el original, sin subirla otra vez.
+// El archivo no se borra mientras algún plan lo use (regla de Storage).
+export async function usarFotoDePlan(planId: string, ruta: string): Promise<Resultado> {
+  if (!supabase) return { ok: false, error: 'sin-servicio' };
+  try {
+    const { error } = await supabase.from('fotos_plan').upsert({ plan_id: planId, storage_path: ruta, orden: 0 }, { onConflict: 'plan_id,orden' });
+    return error ? { ok: false, error: 'red' } : { ok: true, valor: undefined };
+  } catch {
+    return { ok: false, error: 'red' };
+  }
+}
+
+// Quita la foto: el plan vuelve a su cartel generado. Si otra fecha usa el mismo archivo,
+// Storage no lo borra (solo se quita de este plan).
 export async function quitarFotoDePlan(planId: string): Promise<Resultado> {
   if (!supabase) return { ok: false, error: 'sin-servicio' };
   try {
