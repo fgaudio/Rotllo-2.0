@@ -211,20 +211,21 @@ Ver la vista previa en claro y en oscuro a la vez, y en otros tamaños de pantal
 
 | Archivo | Qué hace |
 |---|---|
-| `supabase/migrations/20261218120000_v1_planes_que_se_repiten.sql` | La tabla `series_plan`, las columnas de `planes`, la creación de fechas, las funciones de la app, la regla de las fotos y `pg_cron` |
+| `supabase/migrations/20261218164704_v1_planes_que_se_repiten.sql` | La tabla `series_plan`, las columnas de `planes`, la creación de fechas, las funciones de la app, la regla de las fotos y `pg_cron` |
 | `supabase/tests/database/10_planes_que_se_repiten.test.sql` | 51 tests de todo lo anterior |
 | `src/lib/planesLocal.ts` | Las próximas fechas, «Hasta», duplicar y las llamadas `repetirPlan`, `actualizarSerieDesde`, `cancelarSerieDesde` y `dejarDeRepetir` |
 | `src/lib/fotos.ts` | `usarFotoDePlan`: el plan duplicado usa la foto del original |
 | `src/app/local/plan/[id].tsx` | «Se repite», la pregunta «Solo esta fecha / Esta y las siguientes», cancelar y «Dejar de repetir» |
 | `src/components/PlanesDelLocal.tsx` | La marca «Se repite» y el botón «Duplicar plan» |
 
-**Para el Supabase real hace falta aplicar la migración** (todavía no está aplicada) y comprobar que `pg_cron` está activado en el proyecto (Database → Extensions).
+**En el Supabase real** la migración está aplicada (18 de diciembre de 2026). Activó `pg_cron` y programó la tarea `rotllo-fechas-de-series` (03:15 UTC cada día).
 
 ### Probado
 
 - **Tests:** 51 nuevos de la base de datos (en total 262, todos pasan) y 4 nuevos de la app (187 en total).
 - **En el navegador, con un Supabase simulado** (no se tocó el real): crear un plan semanal hasta dentro de 2 meses y que se llame a `crear_serie`; editar una fecha de una serie y que pregunte antes de guardar; «Esta y las siguientes»; cancelar esta y las siguientes; «Dejar de repetir»; la marca en la lista; y duplicar un plan con su foto.
-- **No probado:** contra el Supabase real (la migración no está aplicada), la tarea diaria de `pg_cron` de verdad y en un móvil.
+- **En el Supabase real:** aplicada la migración; la tabla tiene RLS con sus 3 reglas, la tarea de `pg_cron` está activa y ejecutarla a mano funciona (0 fechas, porque aún no hay planes).
+- **No probado:** con planes reales y en un móvil.
 
 ### Fuera de esta ronda
 
