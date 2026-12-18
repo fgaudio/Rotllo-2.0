@@ -270,8 +270,9 @@ select is(
   (select array_agg(p.proname::text order by p.proname)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prosecdef),
-  array['borrar_mi_cuenta', 'crear_local', 'registrar_clic'],
-  'En el esquema público solo quedan las tres funciones que usa la app');
+  array['borrar_mi_cuenta', 'cerrar_votacion', 'crear_jam', 'crear_local', 'crear_votacion', 'expulsar_de_jam',
+        'nuevo_enlace_jam', 'registrar_clic', 'salir_de_jam', 'unirse_a_jam', 'ver_jam_publica', 'votar'],
+  'En el esquema público solo quedan las funciones que usa la app (las de la jam, en 11_jam)');
 select ok(
   not has_function_privilege('anon', 'public.borrar_mi_cuenta()', 'execute'),
   'Sin cuenta no se puede llamar a borrar_mi_cuenta');
