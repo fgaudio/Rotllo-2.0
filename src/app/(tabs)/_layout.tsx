@@ -22,7 +22,7 @@ function icono(activo: NombreIcono, inactivo: NombreIcono, marca: string) {
   return IconoPestana;
 }
 
-// Pestañas de la v1. Entradas y Jam llegarán en la v2.
+// Pestañas. La Jam se adelanta a las entradas (docs/jam.md).
 export default function TabsLayout() {
   const { t } = useTranslation();
   const { c } = useTema();
@@ -40,6 +40,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: t('pestanas.planes'), tabBarIcon: icono('sparkles', 'sparkles-outline', c.rotulo) }} />
       <Tabs.Screen name="mapa" options={{ title: t('pestanas.mapa'), tabBarIcon: icono('map', 'map-outline', c.rotulo) }} />
       <Tabs.Screen name="guardados" options={{ title: t('pestanas.guardados'), tabBarIcon: icono('heart', 'heart-outline', c.rotulo) }} />
+      <Tabs.Screen name="jam" options={{ title: t('pestanas.jam'), tabBarIcon: icono('people', 'people-outline', c.rotulo) }} />
       <Tabs.Screen name="perfil" options={{ title: t('pestanas.perfil'), tabBarIcon: icono('person', 'person-outline', c.rotulo) }} />
     </Tabs>
   );

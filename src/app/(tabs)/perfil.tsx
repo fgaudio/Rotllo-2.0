@@ -5,10 +5,12 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/Boton';
+import { CampoTexto } from '@/components/CampoTexto';
 import { Chip } from '@/components/Chip';
 import { idiomasDisponibles } from '@/i18n';
 import { EtiquetaEstado } from '@/components/EtiquetaEstado';
 import { borrarCuenta, cerrarSesion } from '@/lib/auth';
+import { guardarNombre, limpiarNombre, MAX_NOMBRE, useMiNombre } from '@/lib/nombre';
 import { esAdmin, obtenerLocalesPorRevisar, obtenerMisLocales, type Local } from '@/lib/locales';
 import { siguientePaso, useSesion } from '@/lib/sesion';
 import { useCarga } from '@/lib/usePlanes';
@@ -50,6 +52,7 @@ export default function PerfilScreen() {
                 <Boton titulo={t('perfil.completar.boton')} onPress={() => router.push('/entrar/edad')} />
               </View>
             ) : null}
+            {paso === 'listo' ? <TuNombre /> : null}
             {paso === 'listo' ? <ZonaLocal /> : null}
             <Cuenta email={sesion.email} />
           </>
@@ -116,6 +119,67 @@ function ZonaLocal() {
         </View>
       )}
     </>
+  );
+}
+
+// Tu nombre: lo que ve tu gente en las jams. Se cambia aquí mismo.
+function TuNombre() {
+  const { t } = useTranslation();
+  const s = useEstilos();
+  const nombre = useMiNombre();
+  const [editando, setEditando] = useState<string | null>(null); // null = sin editar
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  if (nombre === 'cargando') return null;
+
+  const guardar = async () => {
+    if (editando === null) return;
+    if (!limpiarNombre(editando)) return setError(t('jam.nombre.error'));
+    setGuardando(true);
+    const ok = await guardarNombre(editando);
+    setGuardando(false);
+    if (!ok) return setError(t('jam.nombre.errorGuardar'));
+    setError(null);
+    setEditando(null);
+  };
+
+  return (
+    <View style={s.bloque}>
+      <Text style={s.rotulo}>{t('perfil.nombre.titulo')}</Text>
+      <View style={s.tarjeta}>
+        {editando === null ? (
+          <>
+            <Text style={nombre ? s.email : s.tarjetaTexto}>{nombre ?? t('perfil.nombre.sinNombre')}</Text>
+            <Text style={s.tarjetaTexto}>{t('perfil.nombre.texto')}</Text>
+            <Boton titulo={nombre ? t('perfil.nombre.cambiar') : t('perfil.nombre.poner')} variante="superficie" onPress={() => setEditando(nombre ?? '')} />
+          </>
+        ) : (
+          <>
+            <CampoTexto
+              etiqueta={t('jam.nombre.etiqueta')}
+              valor={editando}
+              onCambio={setEditando}
+              error={error}
+              maxLength={MAX_NOMBRE}
+              autoComplete="given-name"
+              textContentType="givenName"
+              returnKeyType="done"
+              onSubmitEditing={guardar}
+            />
+            <Boton titulo={t('perfil.nombre.guardar')} cargando={guardando} onPress={guardar} />
+            <Boton
+              titulo={t('perfil.nombre.cancelar')}
+              variante="texto"
+              desactivado={guardando}
+              onPress={() => {
+                setError(null);
+                setEditando(null);
+              }}
+            />
+          </>
+        )}
+      </View>
+    </View>
   );
 }
 

@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { ESTILOS_CARTEL } from '@/lib/cartel';
 import { volverOInicio } from '@/lib/navegar';
 import { siguientePaso, useSesion } from '@/lib/sesion';
 import { supabaseConfigurado } from '@/lib/supabase';
+import { destinoTrasEntrar } from '@/lib/destino';
 import { coloresCartel, espacio, pop, temas, texto, type NombreColorCartel } from '@/theme/tokens';
 import { TemaFijo } from '@/theme/useTema';
 
@@ -35,7 +36,7 @@ export default function EntrarScreen() {
 
   // Quien ya ha entrado no tiene nada que hacer aquí.
   if (paso === 'fecha-nacimiento') return <Redirect href="/entrar/edad" />;
-  if (paso === 'listo') return <Redirect href="/perfil" />;
+  if (paso === 'listo') return <Redirect href={destinoTrasEntrar() as Href} />;
 
   return (
     <TemaFijo modo="oscuro">

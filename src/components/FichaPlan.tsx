@@ -144,6 +144,16 @@ export function FichaPlan({ plan, vistaPrevia: previa }: Props) {
               <Boton titulo={copiado ? t('plan.enlaceCopiado') : t('plan.gente.boton')} icono={copiado ? 'checkmark' : 'share-outline'} variante="tinta" compacto onPress={compartir} />
               {plan.cancelado ? null : (
                 <Boton
+                  titulo={t('plan.montarJam')}
+                  ayuda={t('plan.montarJamAyuda')}
+                  icono="people-outline"
+                  variante="tinta"
+                  compacto
+                  onPress={() => (previa ? previa.noFunciona() : router.push({ pathname: '/jam/nueva', params: { plan: plan.id } }))}
+                />
+              )}
+              {plan.cancelado ? null : (
+                <Boton
                   titulo={t('compartir.paraStories')}
                   icono="logo-instagram"
                   variante="tinta"

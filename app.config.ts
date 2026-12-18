@@ -5,7 +5,8 @@ import type { ExpoConfig } from 'expo/config';
 // Los identificadores "app.rotllo" son provisionales: hay que confirmarlos antes de
 // publicar en las tiendas, porque después no se pueden cambiar.
 
-const DOMINIO = 'rotllo.app'; // Dominio de los deep links (ADR-001). Pendiente de comprar.
+// Con la extensión .ts: así Expo puede leer el archivo al cargar esta configuración.
+import { DOMINIO } from './src/lib/dominio.ts'; // dominio de los deep links (ADR-001), en un solo sitio
 
 const config: ExpoConfig = {
   name: 'Rotllo',
@@ -33,7 +34,10 @@ const config: ExpoConfig = {
       {
         action: 'VIEW',
         autoVerify: true,
-        data: [{ scheme: 'https', host: DOMINIO, pathPrefix: '/p' }],
+        data: [
+          { scheme: 'https', host: DOMINIO, pathPrefix: '/p' }, // ficha de un plan
+          { scheme: 'https', host: DOMINIO, pathPrefix: '/j' }, // invitación a una jam
+        ],
         category: ['BROWSABLE', 'DEFAULT'],
       },
     ],

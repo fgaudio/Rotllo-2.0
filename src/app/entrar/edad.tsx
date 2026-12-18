@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
@@ -10,6 +10,7 @@ import { borrarCuenta, cerrarSesion, guardarFechaNacimiento } from '@/lib/auth';
 import { aFechaIso, comprobarNacimiento } from '@/lib/edad';
 import { volverAlPerfil } from '@/lib/navegar';
 import { refrescarPerfil, siguientePaso, useSesion } from '@/lib/sesion';
+import { destinoTrasEntrar } from '@/lib/destino';
 import { espacio, texto } from '@/theme/tokens';
 import { crearEstilos, useTema } from '@/theme/useTema';
 
@@ -56,7 +57,7 @@ export default function EdadScreen() {
   };
 
   if (paso === 'entrar') return <Redirect href="/entrar" />;
-  if (paso === 'listo') return <Redirect href="/perfil" />;
+  if (paso === 'listo') return <Redirect href={destinoTrasEntrar() as Href} />;
 
   const menor = aviso === 'menor';
   return (

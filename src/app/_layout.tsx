@@ -15,7 +15,7 @@ import { useTema } from '@/theme/useTema';
 SplashScreen.preventAutoHideAsync();
 
 // Raíz de la app: pestañas, ficha del plan (rotllo.app/p/<id>), búsqueda, entrar, el panel
-// del local y la revisión de locales (equipo de Rotllo).
+// del local, la revisión de locales (equipo de Rotllo) y la jam (invitación rotllo.app/j/<codigo>).
 // Se abre directamente en los planes, sin bienvenida ni registro. Sigue el modo del móvil.
 export default function RootLayout() {
   const { t } = useTranslation();
@@ -54,6 +54,10 @@ export default function RootLayout() {
         <Stack.Screen name="local/nuevo" />
         <Stack.Screen name="local/plan/[id]" />
         <Stack.Screen name="admin/locales" />
+        <Stack.Screen name="jam/nueva" />
+        <Stack.Screen name="jam/[id]/index" />
+        <Stack.Screen name="jam/[id]/votacion" />
+        <Stack.Screen name="j/[codigo]" />
       </Stack>
     </>
   );

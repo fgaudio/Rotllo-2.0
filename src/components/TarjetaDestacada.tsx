@@ -1,7 +1,8 @@
 import { Link } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, Share, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { compartirEnlace } from '@/lib/compartir';
 import { enlacePlan } from '@/lib/enlaces';
 import { textosDeFecha } from '@/lib/textosPlan';
 import type { Plan } from '@/lib/tipos';
@@ -14,20 +15,9 @@ import { Cartel } from './Cartel';
 import { PastillaEdad, PastillaPrecio } from './Pastilla';
 import { RotuloVivo } from './RotuloVivo';
 
-// Abre el menú de compartir del móvil (WhatsApp, Instagram, copiar enlace...).
-// En un navegador sin ese menú (un ordenador), copia el enlace y devuelve 'copiado' para avisar.
-export async function compartirPlan(plan: Pick<Plan, 'id' | 'titulo'>, mensaje: string): Promise<'compartido' | 'copiado' | 'nada'> {
-  try {
-    if (Platform.OS === 'web' && typeof navigator !== 'undefined' && !navigator.share) {
-      await navigator.clipboard.writeText(enlacePlan(plan.id));
-      return 'copiado';
-    }
-    // En iPhone el enlace va aparte (así sale la vista previa); en Android va dentro del mensaje.
-    await Share.share(Platform.OS === 'ios' ? { message: plan.titulo, url: enlacePlan(plan.id) } : { title: plan.titulo, message: mensaje });
-    return 'compartido';
-  } catch {
-    return 'nada'; // la persona cerró el menú
-  }
+// Comparte un plan (el menú de compartir, o copiar el enlace en un ordenador).
+export function compartirPlan(plan: Pick<Plan, 'id' | 'titulo'>, mensaje: string) {
+  return compartirEnlace(plan.titulo, enlacePlan(plan.id), mensaje);
 }
 
 // El plan destacado del feed (docs/diseno.md): cartel ancho y, pegada debajo, toda la

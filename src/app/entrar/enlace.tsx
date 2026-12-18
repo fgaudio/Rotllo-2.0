@@ -1,5 +1,5 @@
 import * as Linking from 'expo-linking';
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Text, View } from 'react-native';
@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { EstadoVacio } from '@/components/EstadoVacio';
 import { entrarConEnlace, type ErrorAuth } from '@/lib/auth';
 import { siguientePaso, useSesion } from '@/lib/sesion';
+import { destinoTrasEntrar } from '@/lib/destino';
 import { espacio, texto } from '@/theme/tokens';
 import { crearEstilos, useTema } from '@/theme/useTema';
 
@@ -41,7 +42,7 @@ export default function EnlaceScreen() {
 
   // Con la sesión abierta (por este enlace o porque ya lo estaba), se sigue adelante.
   if (resultado && paso === 'fecha-nacimiento') return <Redirect href="/entrar/edad" />;
-  if (resultado && paso === 'listo') return <Redirect href="/perfil" />;
+  if (resultado && paso === 'listo') return <Redirect href={destinoTrasEntrar() as Href} />;
 
   const fallo = resultado && resultado !== 'ok' && paso === 'entrar' ? resultado : null;
 

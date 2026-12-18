@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect } from 'expo-router';
+import { Redirect, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
@@ -9,6 +9,7 @@ import { Boton } from '@/components/Boton';
 import { CampoTexto } from '@/components/CampoTexto';
 import { enviarEnlace, esEmailValido, ESPERA_REENVIO_S, limpiarEmail, type ErrorAuth } from '@/lib/auth';
 import { siguientePaso, useSesion } from '@/lib/sesion';
+import { destinoTrasEntrar } from '@/lib/destino';
 import { espacio, radio, texto } from '@/theme/tokens';
 import { crearEstilos, useTema } from '@/theme/useTema';
 
@@ -62,7 +63,7 @@ export default function EmailScreen() {
   };
 
   if (paso === 'fecha-nacimiento') return <Redirect href="/entrar/edad" />;
-  if (paso === 'listo') return <Redirect href="/perfil" />;
+  if (paso === 'listo') return <Redirect href={destinoTrasEntrar() as Href} />;
 
   return (
     <SafeAreaView style={s.pantalla} edges={['bottom']}>
