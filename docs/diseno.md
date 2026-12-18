@@ -111,6 +111,8 @@ Todos los carteles generados llevan una **trama de puntos** que se desvanece en 
 | **Aviso de ubicación** | `AvisoUbicacion` | Debajo de los filtros. Con «Cerca de mí» puesto, una línea pequeña: cómo se ordena y que la ubicación no se guarda. Sin permiso o sin señal, una tarjeta con qué pasa y los botones «Abrir ajustes» y «Probar otra vez» |
 | **Cargando** | `Cargando` | La silueta de lo que va a salir, en vez de una rueda |
 | **Aviso de prueba** | `AvisoPrueba` | Contorno discontinuo: la pantalla aún no hace lo que dice. Se quita cuando funcione |
+| **Votación de la jam** | `VotacionJam` | Tarjeta en `superficie`: pregunta, «N votos» y cada opción como fila de 44 o más que se toca para votar. Debajo del texto, una barra con el porcentaje; tu voto lleva contorno en `texto` y barra en `rotulo`, y en una votación cerrada la ganadora dice «GANA» en `rotulo`. Si la opción es un plan, icono de chispa y botón redondo para abrir su ficha. «Cerrar votación» como botón `texto` |
+| **Pedir el nombre** | `PedirNombre` | Tarjeta en la misma pantalla, no una pantalla aparte: «¿Cómo te llamamos?», un `CampoTexto` y «Guardar». Sale al crear una jam o unirse si el perfil no tiene nombre |
 | **Pestañas** | `(tabs)/_layout` | Icono de trazo; la activa va rellena y con una marca arriba en `rotulo` |
 
 Al pulsar, botones y chips bajan su opacidad y encogen un 2 %.
@@ -121,9 +123,14 @@ Al pulsar, botones y chips bajan su opacidad y encogen un 2 %.
 |---|---|---|
 | **Feed** | `/` | Lo primero que se ve. Logo y lupa; «¿Qué hacemos esta noche?» (cambia con la hora y con el filtro); chips Todo, Cerca de mí, Hoy, Este finde, Gratis y los tipos de plan (se combinan; tocar uno puesto lo quita). «Cerca de mí» pide la ubicación, pone primero lo más cercano de cada día y enseña la distancia; el plan destacado; «Hoy también» en carrusel si hay dos o más; «Lo que viene» en agenda por días |
 | **Búsqueda** | `/buscar` | Se abre con la lupa. Por título, local o barrio, sin tildes ni mayúsculas |
-| **Ficha** | `/p/<id>` | Cartel a todo el ancho; categoría y rótulo vivo; título; cuándo, dónde, cuánto y edad; «De qué va»; bloque «Mejor con tu gente»; «Dónde es» con mapa; «Más planes». Arriba, volver, compartir y guardar. Abajo, fijo, el precio y la acción principal |
+| **Ficha** | `/p/<id>` | Cartel a todo el ancho; categoría y rótulo vivo; título; cuándo, dónde, cuánto y edad; «De qué va»; bloque «Mejor con tu gente» (con «Montar jam»); «Dónde es» con mapa; «Más planes». Arriba, volver, compartir y guardar. Abajo, fijo, el precio y la acción principal |
 | **Guardados** | `/guardados` | Los planes con corazón |
-| **Perfil** | `/perfil` | Sin sesión: entrar. Con sesión: el email, cerrar sesión y borrar cuenta (con confirmación en la misma tarjeta). Y el idioma |
+| **Perfil** | `/perfil` | Sin sesión: entrar. Con sesión: «Tu nombre» (el que ven en las jams, con «Cambiar»), el email, cerrar sesión y borrar cuenta (con confirmación en la misma tarjeta). Y el idioma |
+| **Jam** (pestaña) | `/jam` | Rótulo, «Tus jams» y «Nueva jam» (primario). Cada jam en una fila: título, plan y cuánta gente; las archivadas, con la etiqueta «Archivada». Sin sesión, invita a entrar; sin nombre, `PedirNombre` |
+| **Nueva jam** | `/jam/nueva` | El título (con `?plan=` se rellena con el del plan) y «Crear jam» |
+| **La jam** | `/jam/<id>` | Rótulo «JAM», título, «N de 30 personas» y el plan si tiene. «Invita a tu gente»: «Compartir por WhatsApp» (primario) y «Más formas de compartir». «Votaciones»: «Nueva votación» y cada `VotacionJam`, en directo. «Quién está», con expulsar para el creador (confirmación en la misma fila). Al final, «Cambiar el enlace» (creador) y «Salir de la jam». Archivada: aviso arriba y sin votar |
+| **Nueva votación** | `/jam/<id>/votacion` | Pregunta; de 2 a 6 opciones («Añadir opción» y «Añadir un plan», del plan de la jam o de tus guardados); «Se cierra» con chips (cuando la cierres, 1 h, 3 h, 1 día, 3 días) y «Crear votación» |
+| **Invitación** | `/j/<codigo>` | También en la web. Tarjeta «Te han invitado a una jam» con título, plan y cuánta gente (nunca los nombres). Sin sesión: «Entra para votar» (y vuelves aquí) y «Ver el plan». Con sesión: «Entrar en la jam». Enlace roto: «Este enlace ya no funciona» |
 | **Entrar** | `/entrar` | Muro de carteles, «Valencia tiene plan.» y «Seguir con email». Opcional: se llega desde Perfil. Apple y Google, cuando existan sus cuentas |
 | **Para tu historia** | `/compartir/<id>` | La imagen para stories tal como va a quedar (9:16, siempre oscura) y dos botones: compartir la imagen y compartir el enlace |
 | **Alta del local** | `/local/nuevo` | Formulario en una columna; la dirección se busca en el mapa antes de enviar |

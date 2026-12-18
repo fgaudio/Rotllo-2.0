@@ -60,7 +60,10 @@ Además de lo anterior:
 | **Reportes que envíes** sobre planes o locales | Revisarlos y quitar lo que no cumpla las normas | Cumplir el contrato y nuestras obligaciones como plataforma (art. 6.1.b y 6.1.c, Reglamento de Servicios Digitales) |
 | **Datos de acceso** (cuándo entras, desde qué IP) | Seguridad de tu cuenta y detectar accesos raros | Interés legítimo (art. 6.1.f) |
 
-[[Cuando haya nombre de usuario o foto de perfil (por ejemplo, con la jam), añadirlos aquí: hoy la app no los pide.]]
+| **Tu nombre** (el que tú elijas, no tiene que ser el real) | Que tu gente sepa quién eres en las jams. Lo ven los miembros de las jams en las que estás | Cumplir el contrato (art. 6.1.b) |
+| **Jams y votaciones**: en qué jams estás, las que creas, las votaciones que creas y lo que votas | Que funcione la jam: invitar por enlace, votar y ver los resultados. Solo lo ven los miembros de esa jam. Quien abre el enlace sin estar dentro solo ve el título, el plan y cuánta gente hay, nunca los nombres | Cumplir el contrato (art. 6.1.b) |
+
+[[Foto de perfil: hoy la app no la pide. Añadirla aquí si se pide.]]
 
 ### Si gestionas un local
 
@@ -120,6 +123,7 @@ Solo con empresas que nos dan un servicio y que tratan los datos **por nuestra c
 | Registros técnicos (IP, accesos) | Unos días, según el plan de Supabase, [[confirmar: 7 días en el plan Pro]] |
 | Copias de seguridad | Se renuevan cada día y se guardan [[7 días]]. Algo borrado puede seguir en una copia hasta que caduque, sin usarse |
 | Datos de un local | Mientras tenga cuenta en Rotllo. [[⚖️ Para el abogado: plazos si en la v2 hay facturas (obligación fiscal y mercantil)]] |
+| Jams, votaciones y votos | Mientras estés en la jam. Si sales o te expulsan, se borran tus votos de esa jam. La jam se archiva 7 días después de su plan o tras 30 días sin votos [[PROPUESTA: borrar las archivadas tras 12 meses; hoy no se borran]]. **Al borrar tu cuenta**, se borran tus membresías y tus votos, y lo que creaste se queda sin tu nombre |
 | Tu ubicación | No se guarda |
 
 ## 6. Tus derechos
@@ -161,6 +165,7 @@ Rotllo no usa cookies de publicidad ni de analítica. La app (y la web, en el al
 |---|---|---|
 | Tu sesión (si tienes cuenta) y, mientras entras, una clave temporal de un solo uso | Que sigas dentro sin volver a pedir el enlace | Sí |
 | Los planes que guardas | Tenerlos a mano | Sí |
+| La jam a la que ibas a entrar, durante una hora, mientras entras en tu cuenta | Volver a esa jam después de entrar | Sí |
 | Un identificador aleatorio | Contar una sola vez tus clics en «Pillar entrada» | [[⚖️ Para el abogado: este es el dudoso. No es necesario para lo que pide la persona (es para la estadística del local), así que podría necesitar consentimiento según el art. 22.2 de la LSSI. Opciones: pedir consentimiento, o dejar de guardarlo y contar los clics sin identificador (menos fiable). Decidir antes de lanzar]] |
 
 Puedes borrarlo todo desinstalando la app o borrando los datos del sitio en tu navegador.

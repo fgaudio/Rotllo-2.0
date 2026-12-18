@@ -29,16 +29,16 @@
 | Comisión | **La paga el comprador** como "gastos de gestión": **4 % + 1,60 € por entrada** (tarifa A) | Una entrada de 8 € paga 1,92 € de gastos y en total 9,92 €. El local recibe sus 8 € enteros. A Rotllo le quedan unos 1,10-1,40 € limpios por entrada, después de IVA, Stripe y Connect (cálculo y comparativa en el ADR-003 y en `docs/competencia.md`). |
 | Planes gratis | **Sin gastos** | Si el plan es gratis y tiene aforo, se reserva la entrada en la app gratis del todo: sin gastos y sin pasar por Stripe. |
 | Devoluciones | **Sin devolución, salvo que el local la active** en su plan | Por defecto, una entrada comprada no se devuelve. Cada local puede activar "Admite devoluciones hasta X horas antes" en un plan. Si el plan se cancela, se devuelve todo siempre. |
-| Jam | Estilo Spotify Jam: grupo privado por enlace de invitación, **máximo 30 personas** | Alguien crea una jam (normalmente desde un plan), comparte el enlace con sus amigos y ahí chatean y votan. No es una sala pública. |
+| Jam | Estilo Spotify Jam: grupo privado por enlace de invitación, **máximo 30 personas** | Alguien crea una jam (normalmente desde un plan), comparte el enlace con sus amigos por WhatsApp y ahí votan. No es una sala pública. **Sin chat**: la gente ya habla en WhatsApp (ver `docs/jam.md`). |
 | Idiomas | **Español, inglés e italiano** | La app sale en español y queda preparada para inglés e italiano. El valenciano no se traduce, aunque el tono de marca sigue teniendo su toque valenciano ("vinga", barrios...). |
 | Categorías | **Lista cerrada**, mantenida por Rotllo | Rotllo decide la lista y cada local elige una al crear un plan. Así los filtros no se llenan de duplicados ("Fiesta", "fiesta", "Party") y cada categoría ya viene traducida. Son 9 (ver tabla `categorias`). |
-| Orden de v2 | **Primero entradas, luego jam** | Las entradas traen ingresos y es lo que piden los locales. La jam vale más cuando ya hay usuarios. |
+| Orden de v2 | **Primero jam, luego entradas** (cambiado en diciembre de 2026) | Antes era al revés. La jam se adelanta porque trae gente nueva: cada jam se comparte en un grupo de WhatsApp y quien la abre conoce Rotllo. No necesita Stripe y va sin chat, así que es pequeña. Las entradas vienen después, con más usuarios. |
 
 **Fases** (cada tabla y cada flujo lleva su etiqueta):
 
 1. **v1**: perfiles, locales, verificación, planes, fotos, categorías, feed y mapa, favoritos, reportes, entradas como enlace a la ticketera del local, imagen para stories.
-2. **v2 · entradas**: venta dentro de la app, Stripe Connect, gastos de gestión, QR, escaneo en la puerta y devoluciones opcionales.
-3. **v2 · jam** (después de entradas): jams por invitación, chat en tiempo real y votaciones.
+2. **v2 · jam** (se adelanta a las entradas): jams por invitación y votaciones en directo, compartidas por WhatsApp. **Sin chat.**
+3. **v2 · entradas**: venta dentro de la app, Stripe Connect, gastos de gestión, QR, escaneo en la puerta y devoluciones opcionales.
 
 ---
 
@@ -79,7 +79,7 @@ En sencillo, cada pieza hace esto:
 - **PostGIS** es una extensión de Postgres que sabe de mapas: permite preguntar "planes a menos de 2 km de mí".
 - **RLS (Row Level Security)** son reglas dentro de la base de datos que deciden qué filas puede ver o cambiar cada persona. Aunque alguien manipule la app, la base de datos no le deja saltarse las reglas.
 - **Edge Functions** son pequeños programas en el servidor. Se usan para lo que necesita secretos (la clave de Stripe) o lo que no se puede dejar en manos del móvil (crear entradas, cobrar, devolver dinero).
-- **Realtime** avisa a la app al instante cuando llega un mensaje o un voto nuevo.
+- **Realtime** avisa a la app al instante cuando llega un voto nuevo a una jam.
 - **pg_cron** ejecuta tareas cada cierto tiempo, como liberar las entradas reservadas que no se pagaron.
 
 **Regla de oro**: la app puede leer casi todo lo público directamente, pero **todo lo que toca dinero o entradas pasa por una Edge Function o por una función SQL** controlada. La app nunca escribe directamente "esta compra está pagada".
@@ -116,8 +116,6 @@ erDiagram
   planes |o--o{ jams : "inspira"
   jams ||--o{ miembros_jam : "tiene"
   perfiles ||--o{ miembros_jam : "participa"
-  jams ||--o{ mensajes : "contiene"
-  perfiles ||--o{ mensajes : "escribe"
   jams ||--o{ votaciones : "tiene"
   votaciones ||--o{ opciones_voto : "ofrece"
   planes |o--o{ opciones_voto : "puede ser"
@@ -404,6 +402,8 @@ Tiene una regla fija en la base de datos: `cantidad_reservada + cantidad_vendida
 
 Como en Spotify: una jam es un **grupo privado**. Se entra con el enlace de invitación y sin enlace no se ve. Puede ir ligada a un plan ("Jam: Noche de salsa") o no tener ninguno ("¿Qué hacemos el finde?").
 
+**Implementado** en `supabase/migrations/20261219120000_v2_jam.sql`, **sin chat**: no existe la tabla `mensajes` (estaba en el diseño y se quitó). Cómo funciona, decisiones y pruebas: `docs/jam.md`. Nadie escribe directamente en estas tablas: RLS solo deja leer y todo lo demás pasa por las funciones de 3.4.
+
 **`jams`**
 
 | Campo | Tipo | Notas |
@@ -415,7 +415,8 @@ Como en Spotify: una jam es un **grupo privado**. Se entra con el enlace de invi
 | `codigo_invitacion` | text único | Aleatorio. Forma el enlace `rotllo.app/j/<codigo>`. |
 | `invitacion_activa` | bool | El creador puede desactivar el enlace o cambiarlo por uno nuevo. |
 | `max_miembros` | int | 30. |
-| `estado` | enum `activa`/`archivada` | Se archiva sola 7 días después del plan, o tras 30 días sin mensajes. |
+| `estado` | enum `activa`/`archivada` | Se archiva sola 7 días después del plan, o tras 30 días sin votos. |
+| `ultima_actividad` | timestamptz | Se actualiza al crear una votación o votar. |
 | `creado_en` | timestamptz | |
 
 **`miembros_jam`**
@@ -428,20 +429,6 @@ Como en Spotify: una jam es un **grupo privado**. Se entra con el enlace de invi
 | `estado` | enum `activo`/`expulsado` | Un expulsado no puede volver a entrar ni con el enlace. |
 | `unido_en` | timestamptz | |
 
-**`mensajes`**
-
-| Campo | Tipo | Notas |
-|---|---|---|
-| `id` | uuid PK | |
-| `jam_id` | uuid → jams | |
-| `user_id` | uuid → perfiles, opcional | Vacío en los mensajes del sistema ("Marta se ha unido"). |
-| `tipo` | enum `texto`/`plan`/`sistema` | `plan` sirve para compartir un plan dentro del chat. |
-| `contenido` | text | Máximo 1000 caracteres. |
-| `plan_id` | uuid → planes, opcional | Si `tipo = plan`. |
-| `oculto` | bool | Lo oculta la moderación o se oculta solo tras varios reportes. |
-| `borrado_en` | timestamptz | El autor lo borró. Se muestra "Mensaje borrado". |
-| `creado_en` | timestamptz | |
-
 **`votaciones`**
 
 | Campo | Tipo | Notas |
@@ -450,9 +437,9 @@ Como en Spotify: una jam es un **grupo privado**. Se entra con el enlace de invi
 | `jam_id` | uuid → jams | |
 | `creada_por` | uuid → perfiles | |
 | `pregunta` | text | "¿A dónde vamos el viernes?" |
-| `multiple` | bool | Si se puede votar más de una opción. |
-| `cierra_en` | timestamptz, opcional | |
+| `cierra_en` | timestamptz, opcional | Como mucho, 30 días después. Pasada la fecha ya no se vota, y cada noche se marca `cerrada`. |
 | `estado` | enum `abierta`/`cerrada` | |
+| `cerrada_en` | timestamptz | |
 | `creado_en` | timestamptz | |
 
 **`opciones_voto`**
@@ -461,20 +448,21 @@ Como en Spotify: una jam es un **grupo privado**. Se entra con el enlace de invi
 |---|---|---|
 | `id` | uuid PK | |
 | `votacion_id` | uuid → votaciones | |
-| `texto` | text | |
+| `texto` | text | Siempre lleno. Si la opción es un plan, guarda su título, por si el plan se borra. |
 | `plan_id` | uuid → planes, opcional | Permite votar entre planes de Rotllo con tarjeta y todo. |
-| `orden` | int | |
+| `orden` | int | De 0 a 5: entre 2 y 6 opciones. |
 
 **`votos`**
 
 | Campo | Tipo | Notas |
 |---|---|---|
-| `votacion_id` | uuid → votaciones | |
-| `opcion_id` | uuid → opciones_voto | PK compuesta (`opcion_id`, `user_id`). |
+| `votacion_id` | uuid → votaciones | PK compuesta (`votacion_id`, `user_id`): un voto por persona y votación. |
 | `user_id` | uuid → perfiles | |
-| `creado_en` | timestamptz | |
+| `opcion_id` | uuid → opciones_voto | |
+| `jam_id` | uuid → jams | Copia de la jam, para que Realtime filtre por jam y las reglas sean rápidas. |
+| `votado_en` | timestamptz | |
 
-Si la votación no es múltiple, la función `votar()` borra el voto anterior de esa persona antes de guardar el nuevo. Así, cambiar de opinión es un solo toque.
+La función `votar()` guarda el voto o, si ya habías votado, lo cambia por la opción nueva. Así, cambiar de opinión es un solo toque y nunca hay dos votos de la misma persona.
 
 #### Notificaciones · después de la v1
 
@@ -497,7 +485,7 @@ Si la votación no es múltiple, la función `votar()` borra el voto anterior de
 |---|---|---|
 | `id` | uuid PK | |
 | `reportado_por` | uuid → perfiles | |
-| `tipo_objetivo` | enum `plan`/`local`/`usuario`/`mensaje`/`jam` | |
+| `tipo_objetivo` | enum `plan`/`local`/`usuario`/`mensaje`/`jam` | `mensaje` y `jam` aún no se usan: la jam va sin chat y todavía no tiene botón de reportar. |
 | `objetivo_id` | uuid | El id de lo que se reporta. |
 | `motivo` | enum `spam`/`acoso`/`inapropiado`/`fraude`/`menores`/`otro` | |
 | `detalle` | text, opcional | |
@@ -538,7 +526,7 @@ Las funciones de ayuda (`es_admin()`, `es_miembro_local()`, `es_miembro_jam()`) 
 | Pedir devolución · v2 | ❌ | ✅ si el plan la admite y está en plazo | ✅ | ✅ |
 | Activar devoluciones en un plan · v2 | ❌ | ❌ | ✅ editor/propietario | ✅ |
 | Ver sus entradas y su QR · v2 | ❌ | ✅ solo las suyas | ✅ | ✅ |
-| Crear jam, unirse con enlace, chatear y votar · v2 | ❌ | ✅ solo en sus jams | ✅ | Solo para moderar |
+| Crear jam, unirse con enlace y votar · v2 | ❌ | ✅ solo en sus jams | ✅ | Solo para moderar |
 | Registrar un local | ❌ | ✅ (queda `pendiente`) | — | ✅ |
 | Fijar edad mínima y público de sus planes | ❌ | ❌ | ✅ editor/propietario | ✅ |
 | Crear y editar planes en borrador | ❌ | ❌ | ✅ editor/propietario | ✅ |
@@ -548,7 +536,7 @@ Las funciones de ayuda (`es_admin()`, `es_miembro_local()`, `es_miembro_jam()`) 
 | Escanear entradas · v2 | ❌ | ❌ | ✅ cualquier rol del local | ✅ |
 | Gestionar miembros del local y la cuenta de Stripe | ❌ | ❌ | ✅ solo propietario | ✅ |
 | Verificar, rechazar o suspender locales | ❌ | ❌ | ❌ | ✅ |
-| Revisar reportes, ocultar mensajes, suspender usuarios | ❌ | ❌ | ❌ | ✅ |
+| Revisar reportes y suspender usuarios | ❌ | ❌ | ❌ | ✅ |
 
 ### 3.3 Reglas por tabla
 
@@ -575,11 +563,12 @@ El admin puede leer y cambiar todo en todas las tablas (`es_admin()`). No se rep
 | `escaneos` · v2 | Miembros del local | Mediante `validar_entrada()` | — | — |
 | `tarifas_gestion` · v2 | Todos | Admin | Admin | — |
 | `eventos_stripe` · v2 | Solo servidor | Solo servidor | — | — |
-| `jams` · v2 | Miembros activos | Usuario, mediante `crear_jam()` | Creador (título, enlace) | Creador |
-| `miembros_jam` · v2 | Miembros de esa jam | Mediante `unirse_a_jam(codigo)` | Creador (expulsar) | Uno mismo (salir) |
-| `mensajes` · v2 | Miembros activos de esa jam (los ocultos no se muestran) | Miembro activo y no suspendido, con `user_id = auth.uid()` | El autor (para borrar) | — |
-| `votaciones`, `opciones_voto` · v2 | Miembros de la jam | Miembro activo | Quien la creó (cerrarla) | Quien la creó, si no tiene votos |
-| `votos` · v2 | Miembros de la jam | Mediante `votar()`, si la votación está `abierta` | — | Uno mismo |
+| `jams` · v2 · jam | Miembros activos | Solo mediante `crear_jam()` | Solo mediante `nuevo_enlace_jam()` (creador) | Sola, cuando sale el último miembro |
+| `miembros_jam` · v2 · jam | Miembros activos de esa jam | Solo mediante `unirse_a_jam(codigo)` | Solo mediante `expulsar_de_jam()` (creador) | Mediante `salir_de_jam()` |
+| `votaciones`, `opciones_voto` · v2 · jam | Miembros activos de la jam | Solo mediante `crear_votacion()` (miembro activo) | Solo mediante `cerrar_votacion()` (quien la creó o el creador de la jam) | — |
+| `votos` · v2 · jam | Miembros activos de la jam | Solo mediante `votar()`, si la votación está abierta y no ha pasado su fecha | Mediante `votar()` (cambiar el voto) | Al expulsar o borrar la cuenta |
+
+Sin cuenta no se lee ninguna tabla de la jam. Lo único público es `ver_jam_publica(codigo)`: título, plan y cuánta gente hay, sin nombres.
 | `reportes` | Quien lo envió (solo el suyo) | Usuario activo | Admin | — |
 
 Ejemplo de cómo se escribe una de estas reglas en SQL (los planes visibles para todos):
@@ -616,10 +605,15 @@ Algunas acciones son demasiado delicadas para una regla simple: tienen que hacer
 | `conectar-stripe` · v2 | Edge Function | Genera el enlace para que el local dé de alta su cuenta en Stripe. |
 | `cancelar-plan` · v2 | Edge Function | Cancela el plan, anula las entradas, devuelve el dinero y avisa a los compradores. |
 | `validar_entrada(codigo, plan_id)` · v2 | SQL | Marca la entrada como usada **una sola vez** (ver flujo 2). |
-| `crear_jam(titulo, plan_id)` · v2 | SQL | Crea la jam con su código y te pone de `creador`. |
-| `unirse_a_jam(codigo)` · v2 | SQL | Comprueba el código, el límite de miembros y que no estés expulsado, y te añade. |
-| `nuevo_enlace_jam(jam_id)` · v2 | SQL | Cambia el código: el enlace viejo deja de funcionar. |
-| `votar(opcion_id)` · v2 | SQL | Guarda el voto (y quita el anterior si la votación no es múltiple). |
+| `crear_jam(titulo, plan_id)` · v2 · jam | SQL | Crea la jam con su código y te pone de `creador`. Pide nombre visible. Como mucho 20 al día por persona. |
+| `unirse_a_jam(codigo)` · v2 · jam | SQL | Comprueba el código, el límite de miembros y que no estés expulsado, y te añade. Pide nombre visible. |
+| `ver_jam_publica(codigo)` · v2 · jam | SQL | Lo único que ve alguien sin cuenta: título, plan y cuánta gente hay. |
+| `nuevo_enlace_jam(jam_id)` · v2 · jam | SQL | Cambia el código: el enlace viejo deja de funcionar. |
+| `expulsar_de_jam(jam_id, user_id)`, `salir_de_jam(jam_id)` · v2 · jam | SQL | Expulsar (solo el creador; borra sus votos) y salir (si sale el creador, pasa al miembro más antiguo; si no queda nadie, se borra la jam). |
+| `crear_votacion(jam_id, pregunta, opciones, cierra_en)` · v2 · jam | SQL | De 2 a 6 opciones, de texto o planes. |
+| `votar(opcion_id)` · v2 · jam | SQL | Guarda tu voto o lo cambia por el nuevo. |
+| `cerrar_votacion(votacion_id)` · v2 · jam | SQL | Quien la creó o el creador de la jam. |
+| `privado.archivar_jams()` · v2 · jam | pg_cron, 03:30 | Cierra las votaciones caducadas y archiva las jams 7 días después del plan o tras 30 días sin votos. |
 
 ---
 
@@ -726,7 +720,7 @@ Paso a paso:
 
 **Si el plan es gratis con aforo**: los pasos 7 y 8 no existen. `crear-compra` ve que el total es 0 €, marca la compra como pagada y crea las entradas al momento, sin Stripe y sin gastos. La entrada y el QR funcionan igual en la puerta.
 
-### Flujo 3 · Un usuario entra en la jam de un plan, chatea y vota (v2 · jam)
+### Flujo 3 · Un usuario entra en la jam de un plan y vota (v2 · jam, sin chat)
 
 ```mermaid
 sequenceDiagram
@@ -739,30 +733,27 @@ sequenceDiagram
   M->>App: En la ficha del plan: "Montar jam"
   App->>DB: crear_jam("Salsa el sábado", plan_id)
   DB-->>App: Enlace rotllo.app/j/k3X9...
-  M->>J: Comparte el enlace por WhatsApp o Instagram
-  J->>App: Abre el enlace (si no tiene cuenta, se registra: debe ser mayor de 18)
-  App->>DB: unirse_a_jam(codigo)
-  DB-->>RT: Mensaje de sistema: "Javi se ha unido"
-  J->>App: Escribe "¿Cenamos antes?"
-  App->>DB: insert mensajes (RLS: es miembro)
-  RT-->>App: Todos lo ven al instante
   M->>App: Crea la votación "¿Dónde cenamos?" con 3 opciones
+  M->>J: "Compartir por WhatsApp": la pregunta y el enlace
+  J->>App: Abre el enlace: sin cuenta ve el título y cuántos son
+  J->>App: Entra (debe ser mayor de 18) y vuelve a la jam
+  App->>DB: unirse_a_jam(codigo)
   J->>App: Vota
   App->>DB: votar(opcion_id)
   RT-->>App: Los resultados se actualizan en directo
   M->>App: Cierra la votación
-  DB-->>RT: Mensaje de sistema: "Gana: Bar Ricardo 🎉"
+  RT-->>App: Todos ven la opción ganadora
 ```
 
 Paso a paso:
 
 1. **Crear**: desde la ficha de un plan ("Montar jam") o desde la pestaña Jam ("Nueva jam"). `crear_jam()` genera un código difícil de adivinar.
-2. **Compartir**: el enlace `rotllo.app/j/<codigo>` se envía por WhatsApp, Instagram, etc. Si quien lo abre no tiene la app, va a la web o la tienda y, después de registrarse, vuelve a la jam.
+2. **Compartir**: «Compartir por WhatsApp» abre WhatsApp con la pregunta y el enlace `rotllo.app/j/<codigo>`; también está el menú normal de compartir. Si quien lo abre no tiene la app, va a la web: sin cuenta solo ve el título y cuánta gente hay, y después de entrar vuelve a la jam.
 3. **Unirse**: `unirse_a_jam(codigo)` comprueba que el enlace está activo, que la jam no está llena (30) y que esa persona no fue expulsada.
-4. **Chatear**: cada mensaje se guarda en `mensajes`. Realtime lo envía a los demás miembros. Las reglas RLS se aplican también aquí: solo lo reciben los miembros.
+4. **Hablar**: no hay chat en Rotllo; la conversación sigue en el grupo de WhatsApp.
 5. **Votar**: cualquiera crea una votación con 2-6 opciones, que pueden ser texto o planes de Rotllo. Votar con `votar()` permite cambiar de opinión. Los resultados se ven en directo.
-6. **Cerrar**: la cierra quien la creó, o se cierra sola en `cierra_en`. Un mensaje del sistema anuncia lo que ha ganado.
-7. **Fin**: 7 días después del plan, la jam se archiva y queda en solo lectura.
+6. **Cerrar**: la cierra quien la creó (o el creador de la jam), o se cierra sola en `cierra_en`. Se marca la opción ganadora.
+7. **Fin**: 7 días después del plan, o tras 30 días sin votos, la jam se archiva y queda en solo lectura.
 
 ---
 
@@ -772,9 +763,9 @@ Paso a paso:
 |---|---|---|
 | **Entradas agotadas** (v2) | Dos personas van a por la última entrada a la vez. | La reserva es atómica y la regla `reservada + vendida <= total` impide vender de más: la segunda persona ve "Agotadas". Cada minuto, `pg_cron` libera las reservas caducadas, así que una entrada que alguien dejó a medias vuelve a estar disponible. Si Stripe confirma un pago cuando la reserva ya había caducado y no queda stock (muy raro), se devuelve el dinero automáticamente y se avisa. En la ficha se ve "Últimas entradas" cuando queda menos del 10 %. |
 | **Pago fallido** (v2) | La tarjeta es rechazada, el usuario cierra la app a medias o Stripe tarda. | La compra queda `fallida` o `expirada` y se liberan las entradas. No se crea ninguna entrada hasta que Stripe confirma. Si el usuario cierra la app, el webhook termina el trabajo igualmente. Mientras tanto, la app muestra "Estamos confirmando tu pago". Los webhooks se apuntan en `eventos_stripe` para no procesar el mismo dos veces. |
-| **Plan cancelado** | El local cancela, o lo hace un admin (por ejemplo, por fraude). | El plan pasa a `cancelado` con un motivo (no se borra). En el feed desaparece, pero la ficha sigue accesible con la etiqueta "Cancelado". **v2:** las entradas pasan a `anuladas` y todas las compras se devuelven por Stripe **completas, gastos de gestión incluidos** (la persona no tiene culpa), con un email a cada comprador. En ese caso Rotllo pierde la comisión de Stripe de esos pagos. Las jams ligadas reciben un mensaje del sistema. Un plan cancelado no se puede volver a publicar: se crea uno nuevo. Los cambios de fecha u hora se tratan como cancelación más plan nuevo en el MVP. |
+| **Plan cancelado** | El local cancela, o lo hace un admin (por ejemplo, por fraude). | El plan pasa a `cancelado` con un motivo (no se borra). En el feed desaparece, pero la ficha sigue accesible con la etiqueta "Cancelado". **v2:** las entradas pasan a `anuladas` y todas las compras se devuelven por Stripe **completas, gastos de gestión incluidos** (la persona no tiene culpa), con un email a cada comprador. En ese caso Rotllo pierde la comisión de Stripe de esos pagos. Las jams ligadas siguen funcionando; al abrir la ficha del plan sale «Cancelado». Un plan cancelado no se puede volver a publicar: se crea uno nuevo. Los cambios de fecha u hora se tratan como cancelación más plan nuevo en el MVP. |
 | **Doble escaneo de QR** (v2) | Alguien hace captura y la pasa a un amigo, o el portero escanea dos veces. | `validar_entrada()` solo cambia la entrada si sigue `valida`, en una sola operación. Gana el primero y el segundo ve ❌ "Ya usada a las 23:42". El portero ve el nombre del titular para compararlo con el DNI. Todo queda apuntado en `escaneos`. En el MVP el escaneo necesita conexión. |
-| **Spam o acoso en el chat** (v2) | Alguien molesta en una jam. | Como las jams son privadas, el riesgo ya es menor. Además: límite de 10 mensajes cada 30 segundos y 1000 caracteres; el creador puede **expulsar** (quien es expulsado no puede volver ni con el enlace) y **cambiar el enlace**; cualquiera puede salir o **reportar** un mensaje. Con 3 reportes de personas distintas, el mensaje se oculta hasta que lo revise un admin. Un admin puede suspender a un usuario, y entonces RLS le bloquea escribir en todas partes. |
+| **Alguien molesta en una jam** (v2) | Un enlace llega a quien no debía, o alguien vota por fastidiar. | Como no hay chat, solo puede votar y crear votaciones. El creador puede **expulsar** (quien es expulsado no puede volver ni con el enlace) y **cambiar el enlace**; cualquiera puede salir. Como mucho 30 personas y 20 jams nuevas al día por persona. Un admin puede suspender a un usuario, y entonces ya no puede crear ni votar. |
 | **Menores o gente por debajo de la edad del plan** | Un menor intenta usar la app, o alguien de 19 años quiere ir a un plan +21. | **En la app**: no se puede crear una cuenta con menos de 18 años (regla en la base de datos sobre `fecha_nacimiento`). Al comprar, se compara la edad del día del plan con la `edad_minima` del plan. La fecha de nacimiento solo se pone una vez, para que no se pueda "probar otra". Si alguien miente, cualquiera puede reportarlo con el motivo `menores` y un admin suspende la cuenta. **En la puerta**: el escaneo muestra la edad mínima y el nombre del titular, y el portero pide el DNI. Esa es la comprobación de verdad; la app no la sustituye. |
 | **Devolución pedida por el usuario** (v2) | Alguien compró y ya no puede ir. | Por defecto, **sin devolución**. Se avisa claramente antes de pagar y en la entrada. Si el local activó devoluciones en ese plan, se puede devolver hasta X horas antes, siempre que ninguna entrada de la compra se haya usado. Se devuelve el precio de las entradas, pero **no los gastos de gestión**. Las entradas devueltas vuelven a estar a la venta. Nota legal: en España, el derecho de desistimiento de 14 días no se aplica a entradas de ocio con fecha concreta, así que "sin devolución" es válido. Conviene confirmarlo con un asesor antes de lanzar. |
 
@@ -782,7 +773,7 @@ Otros casos que conviene tener presentes:
 
 - **Un local suspendido**: sus planes dejan de verse (RLS), y en v2 se paran sus ventas. Las entradas ya vendidas siguen siendo válidas salvo que se cancele el plan.
 - **Un plan que ya ha pasado**: un trabajo de `pg_cron` lo marca `finalizado` cuando termina, o 6 horas después de empezar si no tiene hora de fin. Sale del feed.
-- **Borrar la cuenta (RGPD)**: se anonimiza el perfil. Las compras se conservan por obligación fiscal, pero sin datos personales visibles, y los mensajes pasan a mostrar "Usuario eliminado".
+- **Borrar la cuenta (RGPD)**: se anonimiza el perfil. Las compras se conservan por obligación fiscal, pero sin datos personales visibles, En la jam, se borran sus membresías y sus votos, sus jams y votaciones quedan sin autor, y si una jam se queda sin nadie, se borra.
 
 ---
 
@@ -802,7 +793,7 @@ Para lanzar rápido, esto **no** entra en v1 ni en la primera versión de v2:
 - **Verificación de DNI dentro de la app.**
 - **Verificación automática de locales**: es manual, por un admin.
 - **Bloquear a un usuario** a nivel global (en el MVP: expulsar de la jam, salir y reportar).
-- **Fotos, audios o GIFs en el chat**: solo texto y planes compartidos.
+- **Chat en la jam**: la conversación sigue en WhatsApp. Si se pide, se añadiría la tabla `mensajes` del diseño original.
 - **Reseñas y valoraciones** de planes o locales.
 - **Planes que se repiten** ("todos los jueves"): en el MVP se duplica el plan.
 - **Estadísticas avanzadas para locales**: en el MVP, solo entradas vendidas y escaneadas.
@@ -821,6 +812,6 @@ No queda ninguna. Todo lo que estaba pendiente está decidido en la sección 0.
 - **Moderación**: si los reportes crecen, añadir filtros automáticos de insultos o enlaces y un panel de moderación con prioridades.
 - **Picos de venta** (una fiesta muy esperada que sale a la venta a las 12:00): la reserva atómica aguanta, pero habría que añadir una cola de espera y límites por usuario.
 - **Mapa**: con miles de planes, agrupar los puntos (clustering) y cachear las búsquedas por zona.
-- **Chat**: si una jam tiene mucha actividad, cargar los mensajes por páginas y borrar los de jams archivadas tras X meses.
+- **Jams archivadas**: borrarlas (con sus votos) tras X meses, para no guardar datos que ya no sirven.
 - **Fraude con entradas**: QR dinámico y transferencia nominal si aparece la reventa.
 - **Otras ciudades**: hoy todo da por hecho que estamos en Valencia (zona horaria, barrios). Si Rotllo sale de Valencia, añadir una tabla `ciudades` y un `ciudad_id` en locales y planes.
