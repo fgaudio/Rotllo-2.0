@@ -5,8 +5,10 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-na
 
 import { Boton } from '@/components/Boton';
 import { CampoTexto } from '@/components/CampoTexto';
+import { ElegirAmigos } from '@/components/ElegirAmigos';
 import { Cargando } from '@/components/Cargando';
 import { PedirNombre } from '@/components/PedirNombre';
+import { invitarAJam } from '@/lib/amigos';
 import { crearJam, MAX_TITULO_JAM } from '@/lib/jam';
 import { useMiNombre } from '@/lib/nombre';
 import { siguientePaso, useSesion } from '@/lib/sesion';
@@ -54,6 +56,7 @@ function Formulario({ planId: planInicial }: { planId: string | null }) {
   const [titulo, setTitulo] = useState<string | null>(null); // null = aún sin tocar: se usa el del plan
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
+  const [amigos, setAmigos] = useState<string[]>([]);
   const valor = titulo ?? (planId && plan ? plan.titulo.slice(0, MAX_TITULO_JAM) : '');
 
   const crear = async () => {
@@ -61,8 +64,13 @@ function Formulario({ planId: planInicial }: { planId: string | null }) {
     setError(null);
     setCreando(true);
     const r = await crearJam(valor, planId && plan ? planId : null);
+    if (!r.ok) {
+      setCreando(false);
+      return setError(r.error === 'demasiadas' ? t('jam.crear.demasiadas') : t('jam.crear.error'));
+    }
+    // Si las invitaciones fallan, la jam ya está creada: se puede invitar desde dentro.
+    if (amigos.length > 0) await invitarAJam(r.valor, amigos);
     setCreando(false);
-    if (!r.ok) return setError(r.error === 'demasiadas' ? t('jam.crear.demasiadas') : t('jam.crear.error'));
     router.replace({ pathname: '/jam/[id]', params: { id: r.valor } });
   };
 
@@ -85,6 +93,7 @@ function Formulario({ planId: planInicial }: { planId: string | null }) {
           <Boton titulo={t('jam.crear.quitarPlan')} variante="texto" compacto onPress={() => setPlanId(null)} />
         </View>
       ) : null}
+      <ElegirAmigos elegidos={amigos} onCambio={setAmigos} />
       <Boton titulo={t('jam.crear.boton')} cargando={creando} onPress={crear} />
     </View>
   );

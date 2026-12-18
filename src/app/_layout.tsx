@@ -58,6 +58,8 @@ export default function RootLayout() {
         <Stack.Screen name="jam/[id]/index" />
         <Stack.Screen name="jam/[id]/votacion" />
         <Stack.Screen name="j/[codigo]" />
+        <Stack.Screen name="amigos" />
+        <Stack.Screen name="a/[codigo]" />
       </Stack>
     </>
   );

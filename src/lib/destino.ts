@@ -1,5 +1,6 @@
 // A dónde volver después de entrar. Por ejemplo: alguien abre una invitación a una jam sin
-// sesión, toca «Entra para votar» y, al terminar de entrar, vuelve a esa jam.
+// sesión, toca «Entra para votar» y, al terminar de entrar, vuelve a esa jam. Igual con el
+// enlace de amistad de alguien (/a/<codigo>).
 // Se guarda también en el móvil (o el navegador), porque el enlace del correo puede abrir la
 // app de nuevo o una pestaña nueva. Caduca en una hora.
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -9,7 +10,7 @@ const CADUCA_MS = 60 * 60 * 1000;
 
 // Solo rutas de la app que tiene sentido recuperar (nunca una dirección de fuera).
 export function destinoValido(ruta: unknown): ruta is string {
-  return typeof ruta === 'string' && /^\/(j|jam)\/[A-Za-z0-9-]{1,64}$/.test(ruta);
+  return typeof ruta === 'string' && /^\/(j|jam|a)\/[A-Za-z0-9-]{1,64}$/.test(ruta);
 }
 
 let enMemoria: string | null = null;

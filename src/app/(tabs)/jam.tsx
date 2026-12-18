@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { Boton } from '@/components/Boton';
 import { Cargando } from '@/components/Cargando';
 import { EstadoVacio } from '@/components/EstadoVacio';
 import { EtiquetaEstado } from '@/components/EtiquetaEstado';
+import { obtenerInvitacionesJam, responderInvitacionJam, type ErrorAmigos, type InvitacionJam } from '@/lib/amigos';
 import { obtenerMisJams, type ResumenJam } from '@/lib/jam';
 import { siguientePaso, useSesion } from '@/lib/sesion';
 import { useCarga } from '@/lib/usePlanes';
@@ -73,8 +74,15 @@ function MisJams({ yo }: { yo: string }) {
   const s = useEstilos();
   const cargar = useCallback(() => obtenerMisJams(yo), [yo]);
   const { datos, cargando, error, recargar } = useCarga<ResumenJam[]>(cargar, []);
+  const invitaciones = useCarga<InvitacionJam[]>(obtenerInvitacionesJam, []);
+  const recargarInvitaciones = invitaciones.recargar;
   // Al volver a la pestaña (por ejemplo, después de crear una jam), se recarga.
-  useFocusEffect(recargar);
+  useFocusEffect(
+    useCallback(() => {
+      recargar();
+      recargarInvitaciones();
+    }, [recargar, recargarInvitaciones]),
+  );
 
   return (
     <FlatList
@@ -82,7 +90,12 @@ function MisJams({ yo }: { yo: string }) {
       keyExtractor={(jam) => jam.id}
       contentContainerStyle={s.lista}
       renderItem={({ item }) => <FilaJam jam={item} />}
-      ListHeaderComponent={<Cabecera conBoton />}
+      ListHeaderComponent={
+        <>
+          <Cabecera conBoton />
+          {invitaciones.datos.length > 0 ? <Invitaciones invitaciones={invitaciones.datos} alResponder={recargarInvitaciones} /> : null}
+        </>
+      }
       ListEmptyComponent={
         cargando ? (
           <Cargando etiqueta={t('comun.cargando')} soloFilas />
@@ -93,6 +106,68 @@ function MisJams({ yo }: { yo: string }) {
         )
       }
     />
+  );
+}
+
+// Las jams a las que te ha invitado un amigo (docs/amigos.md). Sin push: salen aquí.
+function Invitaciones({ invitaciones, alResponder }: { invitaciones: InvitacionJam[]; alResponder: () => void }) {
+  const { t } = useTranslation();
+  const s = useEstilos();
+  const [haciendo, setHaciendo] = useState<string | null>(null);
+  const [fallo, setFallo] = useState<{ jamId: string; error: ErrorAmigos } | null>(null);
+
+  const responder = async (jamId: string, aceptar: boolean) => {
+    setFallo(null);
+    setHaciendo(`${jamId}-${aceptar}`);
+    const r = await responderInvitacionJam(jamId, aceptar);
+    setHaciendo(null);
+    if (!r.ok) {
+      setFallo({ jamId, error: r.error });
+      if (r.error === 'enlace' || r.error === 'expulsado') alResponder();
+      return;
+    }
+    alResponder();
+    if (aceptar) router.push({ pathname: '/jam/[id]', params: { id: jamId } });
+  };
+
+  return (
+    <View style={s.invitaciones}>
+      <Text style={s.rotulo} accessibilityRole="header">
+        {t('jam.invitaciones.rotulo')}
+      </Text>
+      {invitaciones.map((inv) => (
+        <View key={inv.jamId} style={s.invitacion}>
+          <Text style={s.filaDato}>{t('jam.invitaciones.de', { nombre: inv.deNombre })}</Text>
+          <Text style={s.filaTitulo} numberOfLines={2}>
+            {inv.titulo}
+          </Text>
+          {inv.planTitulo ? <Text style={s.filaDato}>{t('jam.conPlan', { titulo: inv.planTitulo })}</Text> : null}
+          <Text style={s.filaDato}>{t('jam.deMax', { count: inv.miembros, max: inv.maxMiembros })}</Text>
+          {fallo?.jamId === inv.jamId ? (
+            <Text style={s.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
+              {fallo.error === 'expulsado' ? t('jam.invitacion.expulsado') : fallo.error === 'llena' ? t('jam.invitacion.llena') : t('jam.invitacion.error')}
+            </Text>
+          ) : null}
+          <View style={s.acciones}>
+            <Boton
+              titulo={t('jam.invitaciones.unirme')}
+              ayuda={t('jam.invitaciones.unirmeA', { titulo: inv.titulo })}
+              compacto
+              cargando={haciendo === `${inv.jamId}-true`}
+              onPress={() => responder(inv.jamId, true)}
+            />
+            <Boton
+              titulo={t('jam.invitaciones.no')}
+              ayuda={t('jam.invitaciones.noA', { titulo: inv.titulo })}
+              variante="texto"
+              compacto
+              cargando={haciendo === `${inv.jamId}-false`}
+              onPress={() => responder(inv.jamId, false)}
+            />
+          </View>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -140,4 +215,9 @@ const useEstilos = crearEstilos((c) => ({
   filaTextos: { flex: 1, gap: espacio[1] },
   filaTitulo: { ...texto.l, color: c.texto },
   filaDato: { ...texto.s, color: c.textoSuave },
+  rotulo: { ...texto.rotulo, color: c.rotulo },
+  invitaciones: { gap: espacio[3], marginBottom: espacio[4] },
+  invitacion: { backgroundColor: c.superficie, borderRadius: radio.m, padding: espacio[4], gap: espacio[1], borderWidth: 1.5, borderColor: c.rotulo },
+  acciones: { flexDirection: 'row', flexWrap: 'wrap', gap: espacio[2], marginTop: espacio[2] },
+  error: { ...texto.s, color: c.error },
 }));

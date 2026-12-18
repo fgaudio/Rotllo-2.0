@@ -37,6 +37,7 @@ const config: ExpoConfig = {
         data: [
           { scheme: 'https', host: DOMINIO, pathPrefix: '/p' }, // ficha de un plan
           { scheme: 'https', host: DOMINIO, pathPrefix: '/j' }, // invitación a una jam
+          { scheme: 'https', host: DOMINIO, pathPrefix: '/a' }, // enlace para añadir a un amigo
         ],
         category: ['BROWSABLE', 'DEFAULT'],
       },

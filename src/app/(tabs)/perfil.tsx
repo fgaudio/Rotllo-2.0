@@ -10,7 +10,7 @@ import { Chip } from '@/components/Chip';
 import { idiomasDisponibles } from '@/i18n';
 import { EtiquetaEstado } from '@/components/EtiquetaEstado';
 import { borrarCuenta, cerrarSesion } from '@/lib/auth';
-import { guardarNombre, limpiarNombre, MAX_NOMBRE, useMiNombre } from '@/lib/nombre';
+import { guardarNombre, guardarUsuario, limpiarNombre, MAX_NOMBRE, MAX_USUARIO, useMiNombre, useMiUsuario } from '@/lib/nombre';
 import { esAdmin, obtenerLocalesPorRevisar, obtenerMisLocales, type Local } from '@/lib/locales';
 import { siguientePaso, useSesion } from '@/lib/sesion';
 import { useCarga } from '@/lib/usePlanes';
@@ -53,6 +53,8 @@ export default function PerfilScreen() {
               </View>
             ) : null}
             {paso === 'listo' ? <TuNombre /> : null}
+            {paso === 'listo' ? <TuUsuario /> : null}
+            {paso === 'listo' ? <TusAmigos /> : null}
             {paso === 'listo' ? <ZonaLocal /> : null}
             <Cuenta email={sesion.email} />
           </>
@@ -179,6 +181,82 @@ function TuNombre() {
           </>
         )}
       </View>
+    </View>
+  );
+}
+
+// Tu @usuario: opcional, para que te añadan como amigo sin enlace (docs/amigos.md).
+function TuUsuario() {
+  const { t } = useTranslation();
+  const s = useEstilos();
+  const usuario = useMiUsuario();
+  const [editando, setEditando] = useState<string | null>(null); // null = sin editar
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  if (usuario === 'cargando') return null;
+
+  const guardar = async () => {
+    if (editando === null) return;
+    setGuardando(true);
+    const r = await guardarUsuario(editando);
+    setGuardando(false);
+    if (r !== 'ok') return setError(t(r === 'no-vale' ? 'perfil.usuario.error' : r === 'ocupado' ? 'perfil.usuario.ocupado' : 'perfil.usuario.errorGuardar'));
+    setError(null);
+    setEditando(null);
+  };
+
+  return (
+    <View style={s.bloque}>
+      <Text style={s.rotulo}>{t('perfil.usuario.titulo')}</Text>
+      <View style={s.tarjeta}>
+        {editando === null ? (
+          <>
+            <Text style={usuario ? s.email : s.tarjetaTexto}>{usuario ? `@${usuario}` : t('perfil.usuario.sinUsuario')}</Text>
+            <Text style={s.tarjetaTexto}>{t('perfil.usuario.texto')}</Text>
+            <Boton titulo={usuario ? t('perfil.usuario.cambiar') : t('perfil.usuario.poner')} variante="superficie" onPress={() => setEditando(usuario ?? '')} />
+          </>
+        ) : (
+          <>
+            <CampoTexto
+              etiqueta={t('perfil.usuario.etiqueta')}
+              valor={editando}
+              onCambio={setEditando}
+              error={error}
+              maxLength={MAX_USUARIO + 1}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="username"
+              textContentType="username"
+              returnKeyType="done"
+              onSubmitEditing={guardar}
+            />
+            <Boton titulo={t('perfil.usuario.guardar')} cargando={guardando} onPress={guardar} />
+            <Boton
+              titulo={t('perfil.usuario.cancelar')}
+              variante="texto"
+              desactivado={guardando}
+              onPress={() => {
+                setError(null);
+                setEditando(null);
+              }}
+            />
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function TusAmigos() {
+  const { t } = useTranslation();
+  const s = useEstilos();
+  return (
+    <View style={s.tarjeta}>
+      <Text style={s.tarjetaTitulo} accessibilityRole="header">
+        {t('perfil.amigos.titulo')}
+      </Text>
+      <Text style={s.tarjetaTexto}>{t('perfil.amigos.texto')}</Text>
+      <Boton titulo={t('perfil.amigos.boton')} icono="people-outline" variante="superficie" onPress={() => router.push('/amigos')} />
     </View>
   );
 }

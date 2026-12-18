@@ -11,6 +11,11 @@ export function enlaceJam(codigo: string): string {
   return `${URL_PUBLICA}/j/${encodeURIComponent(codigo)}`;
 }
 
+// Tu enlace para que te añadan como amigo: rotllo.app/a/<codigo>.
+export function enlaceAmistad(codigo: string): string {
+  return `${URL_PUBLICA}/a/${encodeURIComponent(codigo)}`;
+}
+
 // Abre WhatsApp con el texto ya escrito (en el móvil, la app; en el ordenador, WhatsApp Web).
 // El texto va entero codificado: los saltos de línea, «¿», «&» o «#» no rompen el enlace.
 export function enlaceWhatsApp(texto: string): string {

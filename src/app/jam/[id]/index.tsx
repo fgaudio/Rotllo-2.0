@@ -8,6 +8,7 @@ import { Cargando } from '@/components/Cargando';
 import { EstadoVacio } from '@/components/EstadoVacio';
 import { EtiquetaEstado } from '@/components/EtiquetaEstado';
 import { VotacionJam } from '@/components/VotacionJam';
+import { InvitarAmigos } from '@/components/ElegirAmigos';
 import { compartirEnlace } from '@/lib/compartir';
 import { enlaceJam, enlaceWhatsApp } from '@/lib/enlaces';
 import {
@@ -172,6 +173,7 @@ export default function JamScreen() {
           <Text style={s.rotulo}>{t('jam.compartir.rotulo')}</Text>
           <Boton titulo={t('jam.compartir.whatsapp')} icono="logo-whatsapp" onPress={() => Linking.openURL(enlaceWhatsApp(mensaje))} />
           <Boton titulo={t('jam.compartir.otro')} icono="share-outline" variante="superficie" onPress={compartirOtro} />
+          <InvitarAmigos jamId={jam.id} excluir={jam.miembros.map((m) => m.userId)} />
         </View>
       ) : null}
 
