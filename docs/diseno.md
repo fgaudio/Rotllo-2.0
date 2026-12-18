@@ -98,7 +98,9 @@ Todos los carteles generados llevan una **trama de puntos** que se desvanece en 
 | **Pastillas** | `Pastilla` | Precio (invertida), «Gratis» (turquesa), «+21» y categoría (con contorno) |
 | **Etiqueta de estado** | `EtiquetaEstado` | Punto de color y el estado escrito: «En revisión» (color de rótulo), «Verificado» (turquesa), «No aprobado» (color de error). Nunca solo el color |
 | **Rótulo vivo** | `RotuloVivo` | Punto encendido + «EMPIEZA EN 2 H» o «YA HA EMPEZADO». Sale si faltan menos de 6 horas |
-| **Plan destacado** | `TarjetaDestacada` | Cartel ancho y, pegado debajo, rótulo, título, sitio, precio, compartir y guardar. Se ve entero sin bajar |
+| **Plan destacado** | `TarjetaDestacada` | Cartel ancho y, pegado debajo, rótulo, título, sitio, precio, compartir y guardar. Se ve entero sin bajar. En la vista previa no abre la ficha, ni guarda ni comparte |
+| **Ficha del plan** | `FichaPlan` | Toda la ficha (ver «Ficha» en Pantallas). La usan `/p/<id>` y la vista previa; en la vista previa no hay volver ni «Más planes», y sus botones solo avisan |
+| **Vista previa del plan** | `VistaPreviaPlan` | A pantalla completa sobre el formulario del local: cerrar, «Vista previa» y los chips «En el feed» / «Ficha». Lo que no funciona enseña una píldora invertida, «En la vista previa no funciona», durante 2 segundos |
 | **Tarjeta pequeña** | `TarjetaMini` | Cartel vertical de 164 × 212 con sello, para carruseles |
 | **Fila de plan** | `FilaPlan` | Cartel de 84, título, hora y sitio, precio y corazón. Con «Cerca de mí», también la distancia («a 600 m»). Agenda, búsqueda y guardados |
 | **Campo de texto** | `CampoTexto` | Etiqueta arriba y caja de 56. Foco: contorno en `rotulo`. Error: contorno y mensaje en `error` |
@@ -126,7 +128,7 @@ Al pulsar, botones y chips bajan su opacidad y encogen un 2 %.
 | **Para tu historia** | `/compartir/<id>` | La imagen para stories tal como va a quedar (9:16, siempre oscura) y dos botones: compartir la imagen y compartir el enlace |
 | **Alta del local** | `/local/nuevo` | Formulario en una columna; la dirección se busca en el mapa antes de enviar |
 | **Mi local** | `/local` | Nombre, datos, «Ver en el mapa», la etiqueta de estado y «Tus planes» (crear y la lista con estado y clics) |
-| **Crear o editar un plan** | `/local/plan/<id>` | Formulario por secciones (lo básico, cuándo, precio y entrada, el cartel con vista previa). Abajo, fijo: «Guardar borrador» y «Publicar», o «Guardar cambios» |
+| **Crear o editar un plan** | `/local/plan/<id>` | Formulario por secciones (lo básico, cuándo, precio y entrada, el cartel con vista previa). Arriba, «Vista previa»: el plan en el feed y en su ficha, con lo escrito y sin guardar. Abajo, fijo: «Guardar borrador» y «Publicar», o «Guardar cambios» |
 | **Locales por revisar** | `/admin/locales` | Solo para el equipo: una tarjeta por local con Rechazar y Aprobar |
 | **Email, enlace y fecha de nacimiento** | `/entrar/email`, `/entrar/enlace`, `/entrar/edad` | Se pide un enlace por correo y se espera en «Mira tu correo»; `/entrar/enlace` recibe ese enlace («Entrando…» o «Ese enlace ya no vale»); día, mes y año en tres campos |
 

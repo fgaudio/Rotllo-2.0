@@ -345,6 +345,7 @@ export const it: Textos = {
       noFunciona: 'Nell’anteprima non funziona',
       sinFecha: 'Giorno e ora da scegliere',
       sinFechaTexto: 'Scegli il giorno e l’ora nel modulo.',
+      fechaDeMuestra: 'Non hai ancora scelto giorno e ora: per ora appare domani alle 22:00.',
       sinMapa: 'Qui ci sarà la mappa quando il tuo locale avrà la sua posizione.',
       tituloRelleno: 'Titolo dell’evento',
       descripcionRelleno: 'Qui andrà di cosa parla il tuo evento.',

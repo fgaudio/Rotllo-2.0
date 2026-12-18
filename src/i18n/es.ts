@@ -346,6 +346,7 @@ export const es = {
       noFunciona: 'En la vista previa no funciona',
       sinFecha: 'Día y hora por elegir',
       sinFechaTexto: 'Elige el día y la hora en el formulario.',
+      fechaDeMuestra: 'Aún no has elegido día y hora: de momento sale con mañana a las 22:00.',
       sinMapa: 'Aquí irá el mapa cuando tu local tenga su punto.',
       tituloRelleno: 'Título del plan',
       descripcionRelleno: 'Aquí irá de qué va tu plan.',

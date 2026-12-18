@@ -345,6 +345,7 @@ export const en: Textos = {
       noFunciona: 'This doesn’t work in the preview',
       sinFecha: 'Day and time to be chosen',
       sinFechaTexto: 'Choose the day and time in the form.',
+      fechaDeMuestra: 'You haven’t chosen a day and time yet, so for now it shows tomorrow at 22:00.',
       sinMapa: 'The map will appear here once your venue has its location.',
       tituloRelleno: 'Plan title',
       descripcionRelleno: 'What your plan is about will go here.',

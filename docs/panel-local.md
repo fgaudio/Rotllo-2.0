@@ -96,7 +96,7 @@ Tampoco ha hecho falta ninguna migración.
 
 ### Fuera de esta ronda
 
-Subir una foto o un flyer (ronda 3), repetir un plan cada semana, duplicar un plan y cambiar la dirección de un plan concreto (hoy usa siempre la del local).
+Subir una foto o un flyer (ronda 3), repetir un plan cada semana, duplicar un plan y cambiar la dirección de un plan concreto (hoy usa siempre la del local). La vista previa completa llegó en la ronda 4.
 
 ## Ronda 3: la foto o el flyer
 
@@ -136,3 +136,50 @@ Paquete nuevo: `expo-image-picker`. Es un paquete nativo, así que **hay que reh
 ### Fuera de esta ronda
 
 Varias fotos por plan (la tabla admite hasta 6), recortar la imagen dentro de la app, hacer la foto con la cámara y el efecto de dos tintas para las fotos, que quedó como idea en la guía de diseño.
+
+## Ronda 4: la vista previa
+
+### Cómo funciona
+
+1. En el formulario del plan, arriba, **«Vista previa»**. Sale en planes nuevos, borradores y publicados (no en los que ya pasaron o están cancelados, que no se pueden editar).
+2. Se abre a pantalla completa, encima del formulario, con dos formas: **«En el feed»** (la tarjeta destacada) y **«Ficha»** (la página entera del plan). Usa lo que hay escrito en ese momento, sin guardar nada.
+3. Se ve igual que en la app, pero **nada funciona**: guardar, compartir, «Pillar entrada», «Cómo llegar» y «Para tu historia» enseñan el aviso «En la vista previa no funciona».
+4. **«Cerrar»** vuelve al formulario tal como estaba, también con la foto elegida que aún no se ha subido.
+
+### Decisiones
+
+- **Un `Modal` encima del formulario**, no otra pantalla: así el formulario no se desmonta y no se pierde nada de lo escrito ni la foto sin subir.
+- **La ficha es un solo componente** (`FichaPlan`) para la pantalla `/p/<id>` y para la vista previa. Si la ficha cambia, la vista previa cambia con ella.
+- **No se cuenta ningún clic:** en la vista previa «Pillar entrada» no llama a `enlaceEntradas` (la función que apunta el clic para el local). Tampoco se cargan «Más planes» (no tiene sentido y ahorra una consulta).
+- **Si falta algo, sale un relleno, nunca un error:**
+  - título → «Título del plan»;
+  - de qué va → «Aquí irá de qué va tu plan.»;
+  - sin día u hora válidos → se enseña con mañana a las 22:00, y la ficha dice «Día y hora por elegir» (en el feed, una nota encima de la tarjeta lo explica);
+  - precio mal escrito → sin precio;
+  - ticketera marcada sin enlace válido → sigue saliendo «Pillar entrada»;
+  - local sin punto en el mapa → «Aquí irá el mapa cuando tu local tenga su punto».
+- **Se quita «Ver cómo queda en la app»** de los planes publicados: la vista previa hace lo mismo y sirve también antes de publicar. «Para tu historia» se queda.
+
+### Dónde está cada cosa
+
+| Archivo | Qué hace |
+|---|---|
+| `src/lib/planesLocal.ts` | `planParaVistaPrevia`: convierte lo escrito en un plan con sus rellenos |
+| `src/components/FichaPlan.tsx` | La ficha del plan, con su modo vista previa |
+| `src/components/TarjetaDestacada.tsx` | La tarjeta del feed, con el mismo modo |
+| `src/components/VistaPreviaPlan.tsx` | La pantalla de la vista previa: cerrar, «En el feed» / «Ficha» y el aviso |
+| `src/app/p/[id].tsx` | Solo carga el plan y pinta `FichaPlan` |
+| `src/app/local/plan/[id].tsx` | El botón «Vista previa» del formulario |
+
+Sin migraciones ni paquetes nuevos: no hace falta rehacer la development build.
+
+### Probado
+
+- **Tests:** 10 nuevos de `planParaVistaPrevia` (formulario vacío, hora mal escrita, madrugada, precio, ticketera, foto, cartel, local sin punto…). En total, 183 de la app, todos pasan.
+- **En el navegador, con un Supabase simulado** (no se tocó el real): abrir la vista previa con el formulario vacío y con un título, las dos formas, los rellenos, el aviso al tocar guardar y «Pillar entrada», la caja del mapa con un local sin punto, que al cerrar el formulario siga igual y que **no se haga ninguna escritura** en la base de datos.
+- **La prueba de humo** (`npm run e2e`) sigue pasando entera: la ficha `/p/<id>` funciona igual que antes.
+- **No probado:** en un móvil de verdad (iPhone y Android) y con una foto elegida de la galería.
+
+### Fuera de esta ronda
+
+Ver la vista previa en claro y en oscuro a la vez, y en otros tamaños de pantalla.

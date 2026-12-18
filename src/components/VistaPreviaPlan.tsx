@@ -78,6 +78,7 @@ function Contenido({ alCerrar, plan, fechaProvisional, sinMapa }: Props) {
       {forma === 'feed' ? (
         <ScrollView contentContainerStyle={[s.feed, { paddingBottom: margenes.bottom + espacio[5] }]}>
           <View style={s.columna}>
+            {fechaProvisional ? <Text style={s.nota}>{t('misPlanes.vistaPrevia.fechaDeMuestra')}</Text> : null}
             <TarjetaDestacada plan={plan} vistaPrevia={{ noFunciona }} />
           </View>
         </ScrollView>
@@ -100,7 +101,8 @@ const useEstilos = crearEstilos((c) => ({
   titulo: { ...texto.seccion, color: c.texto, flex: 1 },
   chips: { flexDirection: 'row', gap: espacio[2], paddingHorizontal: espacio[1] },
   feed: { padding: espacio[4] },
-  columna: { width: '100%', maxWidth: ANCHO_TARJETA, alignSelf: 'center' },
+  columna: { width: '100%', maxWidth: ANCHO_TARJETA, alignSelf: 'center', gap: espacio[3] },
+  nota: { ...texto.s, color: c.textoSuave },
   aviso: {
     position: 'absolute',
     top: '100%',
