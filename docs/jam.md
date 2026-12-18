@@ -19,7 +19,7 @@ Dentro hay **votaciones**: una pregunta con 2 a 6 opciones, que pueden ser texto
 5. **Votar.** Toca una opción. Tocar otra cambia el voto. Cualquier miembro puede crear votaciones.
 6. **Cerrar.** La cierra quien la creó o quien creó la jam; si tiene fecha («En 3 horas», «En 1 día»...), se cierra sola.
 7. **Gestionar.** El creador puede **expulsar** (no vuelve ni con el enlace) y **cambiar el enlace** (el viejo deja de funcionar). Cualquiera puede **salir**. Si sale el creador, pasa a serlo el miembro más antiguo; si no queda nadie, la jam se borra.
-8. **Archivo.** Cada noche (`pg_cron`, 03:30) se archivan las jams 7 días después de su plan o tras 30 días sin votos. Una jam archivada se puede leer, pero no se vota.
+8. **Archivo.** Cada noche (`pg_cron`, 03:30 UTC) se archivan las jams 7 días después de su plan o tras 30 días sin votos. Una jam archivada se puede leer, pero no se vota.
 
 ## Decisiones
 
@@ -38,7 +38,7 @@ Dentro hay **votaciones**: una pregunta con 2 a 6 opciones, que pueden ser texto
 
 | Qué | Archivo |
 |---|---|
-| Tablas, reglas, funciones y archivado | `supabase/migrations/20261219120000_v2_jam.sql` |
+| Tablas, reglas, funciones y archivado | `supabase/migrations/20261218171315_v2_jam.sql` |
 | Tests de la base de datos | `supabase/tests/database/11_jam.test.sql` |
 | Consultas, Realtime y llamadas a las funciones | `src/lib/jam.ts` |
 | Nombre visible | `src/lib/nombre.ts`, `src/components/PedirNombre.tsx`, Perfil |
@@ -78,7 +78,9 @@ La pantalla de la jam escucha cambios en `votos` y `votaciones` filtrados por `j
 - **App** (`src/lib/jam.test.ts`): validación de votaciones, recuento y porcentajes, códigos, errores, WhatsApp bien codificado y el destino después de entrar.
 - **En el navegador** (con Supabase simulado): enlace sin sesión, pedir el nombre, unirse, WhatsApp, votar, crear votación, la pestaña y «Montar jam».
 
-**No probado todavía:** contra el Supabase real (falta aplicar la migración), Realtime de verdad entre dos móviles y los deep links en un móvil.
+**En el Supabase real** (18 de diciembre de 2026): aplicadas `20261218171128_v2_quitar_jam_antigua.sql` (quita la jam del prototipo antiguo, que no tenía datos y chocaba con esta) y `20261218171315_v2_jam.sql`. Comprobado: RLS y una regla en cada tabla, la tarea `rotllo-archivar-jams` programada, `votos` y `votaciones` en Realtime y que sin cuenta solo se puede llamar a `ver_jam_publica`. La Jam de la APK 0.6.0 deja de funcionar. Queda borrar a mano la Edge Function `jam-publica` del prototipo (ya no hace nada).
+
+**No probado todavía:** la app contra el Supabase real, Realtime de verdad entre dos móviles y los deep links en un móvil.
 
 ## Probar el enlace en local
 

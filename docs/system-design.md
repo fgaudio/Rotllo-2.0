@@ -402,7 +402,7 @@ Tiene una regla fija en la base de datos: `cantidad_reservada + cantidad_vendida
 
 Como en Spotify: una jam es un **grupo privado**. Se entra con el enlace de invitación y sin enlace no se ve. Puede ir ligada a un plan ("Jam: Noche de salsa") o no tener ninguno ("¿Qué hacemos el finde?").
 
-**Implementado** en `supabase/migrations/20261219120000_v2_jam.sql`, **sin chat**: no existe la tabla `mensajes` (estaba en el diseño y se quitó). Cómo funciona, decisiones y pruebas: `docs/jam.md`. Nadie escribe directamente en estas tablas: RLS solo deja leer y todo lo demás pasa por las funciones de 3.4.
+**Implementado** en `supabase/migrations/20261218171315_v2_jam.sql`, **sin chat**: no existe la tabla `mensajes` (estaba en el diseño y se quitó). Cómo funciona, decisiones y pruebas: `docs/jam.md`. Nadie escribe directamente en estas tablas: RLS solo deja leer y todo lo demás pasa por las funciones de 3.4.
 
 **`jams`**
 
@@ -613,7 +613,7 @@ Algunas acciones son demasiado delicadas para una regla simple: tienen que hacer
 | `crear_votacion(jam_id, pregunta, opciones, cierra_en)` · v2 · jam | SQL | De 2 a 6 opciones, de texto o planes. |
 | `votar(opcion_id)` · v2 · jam | SQL | Guarda tu voto o lo cambia por el nuevo. |
 | `cerrar_votacion(votacion_id)` · v2 · jam | SQL | Quien la creó o el creador de la jam. |
-| `privado.archivar_jams()` · v2 · jam | pg_cron, 03:30 | Cierra las votaciones caducadas y archiva las jams 7 días después del plan o tras 30 días sin votos. |
+| `privado.archivar_jams()` · v2 · jam | pg_cron, 03:30 UTC | Cierra las votaciones caducadas y archiva las jams 7 días después del plan o tras 30 días sin votos. |
 
 ---
 
