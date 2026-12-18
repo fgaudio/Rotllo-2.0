@@ -32,29 +32,40 @@ export async function compartirPlan(plan: Pick<Plan, 'id' | 'titulo'>, mensaje: 
 
 // El plan destacado del feed (docs/diseno.md): cartel ancho y, pegada debajo, toda la
 // información. Tiene que verse entera sin bajar: qué es, cuándo, dónde y cuánto.
-export function TarjetaDestacada({ plan }: { plan: Plan }) {
+// Con `vistaPrevia` (panel del local) se ve igual, pero no abre la ficha, ni guarda ni comparte.
+export function TarjetaDestacada({ plan, vistaPrevia }: { plan: Plan; vistaPrevia?: { noFunciona: () => void } }) {
   const { t, i18n } = useTranslation();
   const s = useEstilos();
   const fecha = textosDeFecha(plan, t, i18n.language);
+  const etiqueta = `${plan.titulo}. ${fecha.rotulo}. ${plan.local}, ${plan.barrio}`;
+  const contenido = (
+    <View>
+      <Cartel plan={plan} descripcion={t('plan.cartel', { titulo: plan.titulo })} proporcion={1.52} redondeo={0} sello={{ arriba: fecha.dia, abajo: fecha.hora }} />
+      <View style={s.info}>
+        {fecha.aviso ? <RotuloVivo texto={fecha.aviso} /> : <Text style={s.rotulo}>{fecha.rotulo}</Text>}
+        <Text style={s.titulo} numberOfLines={2} accessibilityRole="header">
+          {plan.titulo}
+        </Text>
+        <Text style={s.lugar} numberOfLines={1}>
+          {plan.local} · {plan.barrio}
+        </Text>
+      </View>
+    </View>
+  );
   return (
     <View style={s.tarjeta}>
-      <Link href={{ pathname: '/p/[id]', params: { id: plan.id } }} asChild>
-        <Pressable accessibilityRole="link" accessibilityLabel={`${plan.titulo}. ${fecha.rotulo}. ${plan.local}, ${plan.barrio}`}>
-          {/* El estilo va en la View de dentro: en la web, Link asChild no reenvía el estilo del Pressable. */}
-          <View>
-            <Cartel plan={plan} descripcion={t('plan.cartel', { titulo: plan.titulo })} proporcion={1.52} redondeo={0} sello={{ arriba: fecha.dia, abajo: fecha.hora }} />
-            <View style={s.info}>
-              {fecha.aviso ? <RotuloVivo texto={fecha.aviso} /> : <Text style={s.rotulo}>{fecha.rotulo}</Text>}
-              <Text style={s.titulo} numberOfLines={2} accessibilityRole="header">
-                {plan.titulo}
-              </Text>
-              <Text style={s.lugar} numberOfLines={1}>
-                {plan.local} · {plan.barrio}
-              </Text>
-            </View>
-          </View>
+      {vistaPrevia ? (
+        <Pressable accessibilityLabel={etiqueta} onPress={vistaPrevia.noFunciona}>
+          {contenido}
         </Pressable>
-      </Link>
+      ) : (
+        <Link href={{ pathname: '/p/[id]', params: { id: plan.id } }} asChild>
+          <Pressable accessibilityRole="link" accessibilityLabel={etiqueta}>
+            {/* El estilo va en la View de dentro: en la web, Link asChild no reenvía el estilo del Pressable. */}
+            {contenido}
+          </Pressable>
+        </Link>
+      )}
       <View style={s.acciones}>
         <PastillaPrecio plan={plan} />
         <PastillaEdad edad={plan.edadMinima} />
@@ -63,9 +74,13 @@ export function TarjetaDestacada({ plan }: { plan: Plan }) {
           icono="share-outline"
           etiqueta={t('plan.compartir')}
           variante="superficie2"
-          onPress={() => compartirPlan(plan, t('plan.compartirMensaje', { titulo: plan.titulo, url: enlacePlan(plan.id) }))}
+          onPress={() => (vistaPrevia ? vistaPrevia.noFunciona() : compartirPlan(plan, t('plan.compartirMensaje', { titulo: plan.titulo, url: enlacePlan(plan.id) })))}
         />
-        <BotonGuardar planId={plan.id} />
+        {vistaPrevia ? (
+          <BotonRedondo icono="heart-outline" etiqueta={t('plan.guardar')} variante="superficie2" onPress={vistaPrevia.noFunciona} />
+        ) : (
+          <BotonGuardar planId={plan.id} />
+        )}
       </View>
     </View>
   );

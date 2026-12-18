@@ -13,6 +13,7 @@ import { Chip } from '@/components/Chip';
 import { EstadoVacio } from '@/components/EstadoVacio';
 import { EtiquetaEstado } from '@/components/EtiquetaEstado';
 import { SelectorColorCartel } from '@/components/SelectorColorCartel';
+import { VistaPreviaPlan } from '@/components/VistaPreviaPlan';
 import { es } from '@/i18n/es';
 import { ESTILOS_CARTEL, TEXTO_CARTEL_MAX } from '@/lib/cartel';
 import { formatearDia } from '@/lib/formatos';
@@ -30,6 +31,7 @@ import {
   nocheALaQuePertenece,
   obtenerPlanDeLocal,
   PLAN_VACIO,
+  planParaVistaPrevia,
   situacionDe,
   TITULO_MAX,
   validarPlan,
@@ -118,6 +120,7 @@ function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
   const [idGuardado, setIdGuardado] = useState(plan?.id);
   const fotoVisible = fotoNueva?.uri ?? (fotoQuitada ? null : (plan?.fotoUrl ?? null));
   const [motivo, setMotivo] = useState('');
+  const [viendoPrevia, setViendoPrevia] = useState(false);
   const [actuando, setActuando] = useState(false);
 
   const cambiar = (cambios: Partial<DatosPlan>, ...campos: CampoPlan[]) => {
@@ -221,6 +224,16 @@ function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
             ) : null}
             {!editable ? <Text style={s.aviso}>{t('misPlanes.yaNoEditable')}</Text> : null}
             {editable && !verificado ? <Text style={s.aviso}>{t('misPlanes.sinVerificar')}</Text> : null}
+            {editable ? (
+              <Boton
+                titulo={t('misPlanes.vistaPrevia.boton')}
+                ayuda={t('misPlanes.vistaPrevia.ayuda')}
+                icono="eye-outline"
+                variante="superficie"
+                compacto
+                onPress={() => setViendoPrevia(true)}
+              />
+            ) : null}
           </View>
 
           <Seccion titulo={t('misPlanes.basico')}>
@@ -399,7 +412,6 @@ function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
 
           {plan && situacion === 'publicado' ? (
             <View style={s.grupo}>
-              <Boton titulo={t('misPlanes.verEnApp')} icono="eye-outline" variante="superficie" onPress={() => router.push({ pathname: '/p/[id]', params: { id: plan.id } })} />
               <Boton titulo={t('compartir.paraStories')} icono="logo-instagram" variante="superficie" onPress={() => router.push({ pathname: '/compartir/[id]', params: { id: plan.id } })} />
             </View>
           ) : null}
@@ -452,8 +464,22 @@ function Formulario({ local, plan }: { local: Local; plan: PlanLocal | null }) {
           </View>
         ) : null}
       </KeyboardAvoidingView>
+      {/* Solo se monta al abrirla: así usa lo que hay escrito en ese momento. */}
+      {viendoPrevia ? <VistaPrevia datos={datos} local={local} plan={plan} fotoUrl={fotoVisible} alCerrar={() => setViendoPrevia(false)} /> : null}
     </SafeAreaView>
   );
+}
+
+// Convierte lo escrito en un plan para enseñarlo. No guarda ni sube nada.
+function VistaPrevia({ datos, local, plan, fotoUrl, alCerrar }: { datos: DatosPlan; local: Local; plan: PlanLocal | null; fotoUrl: string | null; alCerrar: () => void }) {
+  const { t } = useTranslation();
+  const previa = planParaVistaPrevia(datos, local, {
+    id: plan?.id,
+    fotoUrl,
+    ahora: new Date(),
+    rellenos: { titulo: t('misPlanes.vistaPrevia.tituloRelleno'), descripcion: t('misPlanes.vistaPrevia.descripcionRelleno') },
+  });
+  return <VistaPreviaPlan visible alCerrar={alCerrar} plan={previa.plan} fechaProvisional={previa.fechaProvisional} sinMapa={previa.sinMapa} />;
 }
 
 function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {

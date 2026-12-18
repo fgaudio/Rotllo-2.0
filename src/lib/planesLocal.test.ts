@@ -159,9 +159,9 @@ describe('editar un plan guardado', () => {
 });
 
 describe('la vista previa', () => {
-  const local = { id: 'l1', nombre: 'Sala Russafa', direccion: 'Carrer de Sueca, 10', barrio: 'Russafa', punto: { lat: 39.46, lng: -0.37 } };
+  const local: Parameters<typeof planParaVistaPrevia>[1] = { id: 'l1', nombre: 'Sala Russafa', direccion: 'Carrer de Sueca, 10', barrio: 'Russafa', punto: { lat: 39.46, lng: -0.37 } };
   const rellenos = { titulo: 'Título del plan', descripcion: 'Aquí irá de qué va tu plan.' };
-  const previa = (datos: Partial<DatosPlan>, extra: { fotoUrl?: string | null; local?: typeof local | (Omit<typeof local, 'punto'> & { punto: null }) } = {}) =>
+  const previa = (datos: Partial<DatosPlan>, extra: { fotoUrl?: string | null; local?: typeof local } = {}) =>
     planParaVistaPrevia({ ...PLAN_VACIO, ...datos }, extra.local ?? local, { fotoUrl: extra.fotoUrl ?? null, ahora, rellenos });
 
   test('con el formulario vacío no falla: rellenos y fecha provisional', () => {
