@@ -5,7 +5,7 @@ import { ESTILOS_CARTEL, TEXTO_CARTEL_MAX } from './cartel';
 import { diaNocturno, enValencia, instanteValencia } from './filtros';
 import { urlDeFoto } from './fotos';
 import { supabase } from './supabase';
-import type { ConfigCartel, EstiloCartel, ModoEntradas } from './tipos';
+import type { ConfigCartel, EstiloCartel, ModoEntradas, Plan } from './tipos';
 
 export type EstadoPlan = 'borrador' | 'publicado' | 'cancelado' | 'finalizado';
 
@@ -186,6 +186,57 @@ export function aFormulario(plan: PlanLocal): DatosPlan {
     cartelEstilo: plan.cartel?.estilo ?? null,
     cartelColor: plan.cartel?.color ?? null,
     cartelTexto: plan.cartel?.texto ?? '',
+  };
+}
+
+// ── Vista previa ────────────────────────────────────────────────────────────
+
+// Los textos de relleno, ya traducidos (lib no usa i18n): salen cuando falta un dato.
+export type RellenosVistaPrevia = { titulo: string; descripcion: string };
+
+export type VistaPrevia = {
+  plan: Plan;
+  fechaProvisional: boolean; // sin día u hora válidos: se enseña «Día y hora por elegir»
+  sinMapa: boolean; // el local aún no tiene punto en el mapa
+};
+
+// Lo que hay escrito en el formulario, convertido en un plan para enseñarlo como en la app.
+// No guarda nada y nunca falla: lo que falta o está mal escrito se cambia por un relleno.
+export function planParaVistaPrevia(
+  datos: DatosPlan,
+  local: { id: string; nombre: string; direccion: string; barrio: string | null; punto: { lat: number; lng: number } | null },
+  opciones: { id?: string; fotoUrl: string | null; ahora: Date; rellenos: RellenosVistaPrevia },
+): VistaPrevia {
+  const { ahora, rellenos } = opciones;
+  const fechas = datos.dia ? fechasDelPlan(datos.dia, datos.hora, datos.horaFin) : null;
+  // Sin fecha válida: mañana a las 22:00 en Valencia, solo para poder pintar la tarjeta.
+  const manana = enValencia(new Date(ahora.getTime() + 24 * 60 * 60 * 1000));
+  const empieza = fechas?.empieza ?? instanteValencia(manana.y, manana.m, manana.d, 22);
+  const precio = datos.gratis ? null : leerPrecio(datos.precio);
+  return {
+    plan: {
+      id: opciones.id ?? `vista-previa-${local.id}`,
+      titulo: datos.titulo.trim() || rellenos.titulo,
+      descripcion: datos.descripcion.trim() || rellenos.descripcion,
+      categoria: datos.categoria ?? '',
+      empiezaEn: empieza.toISOString(),
+      terminaEn: fechas?.termina?.toISOString() ?? null,
+      local: local.nombre,
+      direccion: local.direccion,
+      barrio: local.barrio ?? '',
+      lat: local.punto?.lat ?? 0,
+      lng: local.punto?.lng ?? 0,
+      esGratis: datos.gratis,
+      precioDesdeCentimos: precio,
+      edadMinima: datos.edadMinima,
+      // Con la ticketera marcada sale «Pillar entrada» aunque el enlace aún esté mal escrito.
+      modoEntradas: datos.conTicketera ? 'enlace_externo' : 'ninguna',
+      urlTicketera: datos.conTicketera ? (leerEnlace(datos.urlTicketera) ?? 'https://rotllo.app') : null,
+      fotoUrl: opciones.fotoUrl,
+      cartel: cartelDe(datos),
+    },
+    fechaProvisional: !fechas,
+    sinMapa: !local.punto,
   };
 }
 

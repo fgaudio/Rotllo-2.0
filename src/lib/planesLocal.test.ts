@@ -11,6 +11,7 @@ import {
   leerPrecio,
   nocheALaQuePertenece,
   PLAN_VACIO,
+  planParaVistaPrevia,
   situacionDe,
   validarPlan,
   type DatosPlan,
@@ -154,5 +155,77 @@ describe('editar un plan guardado', () => {
     // Sin hora de fin: 6 horas después de empezar
     expect(situacionDe({ ...plan, terminaEn: null }, new Date('2026-11-21T03:59:00Z'))).toBe('publicado');
     expect(situacionDe({ ...plan, terminaEn: null }, new Date('2026-11-21T04:01:00Z'))).toBe('terminado');
+  });
+});
+
+describe('la vista previa', () => {
+  const local = { id: 'l1', nombre: 'Sala Russafa', direccion: 'Carrer de Sueca, 10', barrio: 'Russafa', punto: { lat: 39.46, lng: -0.37 } };
+  const rellenos = { titulo: 'Título del plan', descripcion: 'Aquí irá de qué va tu plan.' };
+  const previa = (datos: Partial<DatosPlan>, extra: { fotoUrl?: string | null; local?: typeof local | (Omit<typeof local, 'punto'> & { punto: null }) } = {}) =>
+    planParaVistaPrevia({ ...PLAN_VACIO, ...datos }, extra.local ?? local, { fotoUrl: extra.fotoUrl ?? null, ahora, rellenos });
+
+  test('con el formulario vacío no falla: rellenos y fecha provisional', () => {
+    const v = previa({});
+    expect(v.plan).toMatchObject({ titulo: 'Título del plan', descripcion: 'Aquí irá de qué va tu plan.', categoria: '', local: 'Sala Russafa', barrio: 'Russafa', esGratis: true, precioDesdeCentimos: null, modoEntradas: 'ninguna', urlTicketera: null, fotoUrl: null, cartel: null, terminaEn: null });
+    expect(v.fechaProvisional).toBe(true);
+    // Mañana (domingo 15) a las 22:00 en Valencia.
+    expect(v.plan.empiezaEn).toBe(instanteValencia(2026, 11, 15, 22).toISOString());
+    expect(v.sinMapa).toBe(false);
+    expect(v.plan.id).toBe('vista-previa-l1');
+  });
+
+  test('usa lo escrito, recortando espacios', () => {
+    const v = previa({ titulo: '  Noche de salsa ', descripcion: ' Clase y baile. ', categoria: 'musica-en-directo', dia: '2026-11-20', hora: '23:00', horaFin: '02:00', edadMinima: 21 });
+    expect(v.plan).toMatchObject({ titulo: 'Noche de salsa', descripcion: 'Clase y baile.', categoria: 'musica-en-directo', edadMinima: 21 });
+    expect(v.plan.empiezaEn).toBe(instanteValencia(2026, 11, 20, 23).toISOString());
+    expect(v.plan.terminaEn).toBe(instanteValencia(2026, 11, 21, 2).toISOString()); // termina al día siguiente
+    expect(v.fechaProvisional).toBe(false);
+  });
+
+  test('una hora mal escrita o un día sin hora dejan la fecha provisional', () => {
+    expect(previa({ dia: '2026-11-20', hora: '25:00' }).fechaProvisional).toBe(true);
+    expect(previa({ dia: '2026-11-20', hora: '' }).fechaProvisional).toBe(true);
+    expect(previa({ dia: null, hora: '23:00' }).fechaProvisional).toBe(true);
+  });
+
+  test('un plan de madrugada conserva su instante real', () => {
+    const v = previa({ dia: '2026-11-21', hora: '01:30' });
+    expect(v.plan.empiezaEn).toBe(instanteValencia(2026, 11, 21, 1, 30).toISOString());
+  });
+
+  test('el precio: gratis, de pago y mal escrito', () => {
+    expect(previa({ gratis: true, precio: '10' }).plan).toMatchObject({ esGratis: true, precioDesdeCentimos: null });
+    expect(previa({ gratis: false, precio: '8,50' }).plan).toMatchObject({ esGratis: false, precioDesdeCentimos: 850 });
+    expect(previa({ gratis: false, precio: 'mucho' }).plan).toMatchObject({ esGratis: false, precioDesdeCentimos: null });
+  });
+
+  test('la ticketera: con enlace, mal escrito y sin marcar', () => {
+    expect(previa({ conTicketera: true, urlTicketera: 'entradas.es/salsa' }).plan).toMatchObject({ modoEntradas: 'enlace_externo', urlTicketera: 'https://entradas.es/salsa' });
+    // Aunque el enlace esté mal, la ficha tiene que enseñar «Pillar entrada».
+    const mal = previa({ conTicketera: true, urlTicketera: 'no es un enlace' }).plan;
+    expect(mal.modoEntradas).toBe('enlace_externo');
+    expect(mal.urlTicketera).toBeTruthy();
+    expect(previa({ conTicketera: false, urlTicketera: 'entradas.es' }).plan).toMatchObject({ modoEntradas: 'ninguna', urlTicketera: null });
+  });
+
+  test('la foto que se le pasa es el cartel (nueva, del plan o ninguna)', () => {
+    expect(previa({}, { fotoUrl: 'file:///galeria/flyer.jpg' }).plan.fotoUrl).toBe('file:///galeria/flyer.jpg');
+    expect(previa({}, { fotoUrl: null }).plan.fotoUrl).toBeNull();
+  });
+
+  test('el cartel elegido llega igual que al guardar', () => {
+    const datos = { cartelEstilo: 'inicial' as const, cartelColor: 'rosa', cartelTexto: '2x1 hasta la 1' };
+    expect(previa(datos).plan.cartel).toEqual(cartelDe({ ...PLAN_VACIO, ...datos }));
+  });
+
+  test('un local sin punto en el mapa avisa y no se inventa la ubicación', () => {
+    const v = previa({}, { local: { ...local, punto: null, barrio: null } });
+    expect(v.sinMapa).toBe(true);
+    expect(v.plan.barrio).toBe('');
+  });
+
+  test('un plan que ya existe conserva su id', () => {
+    const v = planParaVistaPrevia(PLAN_VACIO, local, { id: 'p9', fotoUrl: null, ahora, rellenos });
+    expect(v.plan.id).toBe('p9');
   });
 });
