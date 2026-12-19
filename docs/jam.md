@@ -109,5 +109,5 @@ xcrun simctl openurl booted "rotllo://j/<codigo>"
 Para que el enlace `https://rotllo.app/j/...` abra la app en vez de la web:
 
 1. **Android**: publicar `https://rotllo.app/.well-known/assetlinks.json` con el paquete y la huella SHA-256 de la firma (EAS la da con `eas credentials`).
-2. **iOS**: publicar `https://rotllo.app/.well-known/apple-app-site-association` con `applinks` para `/p/*` y `/j/*` y el Team ID de Apple.
+2. **iOS**: publicar `https://rotllo.app/.well-known/apple-app-site-association` con `applinks` para `/p/*`, `/j/*` y `/a/*` y el Team ID de Apple.
 3. Si el dominio cambia, solo hay que cambiar `EXPO_PUBLIC_URL_PUBLICA` y rehacer la build.

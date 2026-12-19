@@ -30,6 +30,7 @@
 | Planes gratis | **Sin gastos** | Si el plan es gratis y tiene aforo, se reserva la entrada en la app gratis del todo: sin gastos y sin pasar por Stripe. |
 | Devoluciones | **Sin devolución, salvo que el local la active** en su plan | Por defecto, una entrada comprada no se devuelve. Cada local puede activar "Admite devoluciones hasta X horas antes" en un plan. Si el plan se cancela, se devuelve todo siempre. |
 | Jam | Estilo Spotify Jam: grupo privado por enlace de invitación, **máximo 30 personas** | Alguien crea una jam (normalmente desde un plan), comparte el enlace con sus amigos por WhatsApp y ahí votan. No es una sala pública. **Sin chat**: la gente ya habla en WhatsApp (ver `docs/jam.md`). |
+| Amigos | **Lista privada, sin buscador**: por enlace personal o @usuario exacto, siempre con solicitud y aceptación | Sirve para invitar a tu gente a una jam de un toque. Nadie ve la lista de otro, la app no lee tus contactos y bloquear no avisa. Desde aquí, los perfiles solo los ve la gente con la que tienes relación (ver `docs/amigos.md`). |
 | Idiomas | **Español, inglés e italiano** | La app sale en español y queda preparada para inglés e italiano. El valenciano no se traduce, aunque el tono de marca sigue teniendo su toque valenciano ("vinga", barrios...). |
 | Categorías | **Lista cerrada**, mantenida por Rotllo | Rotllo decide la lista y cada local elige una al crear un plan. Así los filtros no se llenan de duplicados ("Fiesta", "fiesta", "Party") y cada categoría ya viene traducida. Son 9 (ver tabla `categorias`). |
 | Orden de v2 | **Primero jam, luego entradas** (cambiado en diciembre de 2026) | Antes era al revés. La jam se adelanta porque trae gente nueva: cada jam se comparte en un grupo de WhatsApp y quien la abre conoce Rotllo. No necesita Stripe y va sin chat, así que es pequeña. Las entradas vienen después, con más usuarios. |
@@ -38,7 +39,8 @@
 
 1. **v1**: perfiles, locales, verificación, planes, fotos, categorías, feed y mapa, favoritos, reportes, entradas como enlace a la ticketera del local, imagen para stories.
 2. **v2 · jam** (se adelanta a las entradas): jams por invitación y votaciones en directo, compartidas por WhatsApp. **Sin chat.**
-3. **v2 · entradas**: venta dentro de la app, Stripe Connect, gastos de gestión, QR, escaneo en la puerta y devoluciones opcionales.
+3. **v2 · amigos**: amigos por enlace o @usuario, bloqueos e invitaciones a jams en la pestaña Jam (sin push). Los perfiles pasan a ser privados.
+4. **v2 · entradas**: venta dentro de la app, Stripe Connect, gastos de gestión, QR, escaneo en la puerta y devoluciones opcionales.
 
 ---
 
@@ -145,7 +147,7 @@ Cómo se lee: `||--o{` significa "uno a muchos" (un local tiene muchos planes); 
 | Campo | Tipo | Notas |
 |---|---|---|
 | `id` | uuid PK | Es el mismo id de `auth.users`. |
-| `username` | text único | Para mencionar y buscar. Entre 3 y 20 caracteres. |
+| `username` | text único | Para que tus amigos te añadan sin enlace (búsqueda exacta, sin buscador abierto). Entre 3 y 20 caracteres: `a-z`, `0-9`, `_` y `.`. Opcional. |
 | `nombre_visible` | text | El nombre que ven los demás. |
 | `avatar_url` | text | Ruta en Storage. |
 | `fecha_nacimiento` | date | **Privada y obligatoria.** Regla en la base de datos: tiene que dar 18 años o más. Una vez puesta, solo se cambia a través de soporte. |
@@ -464,6 +466,49 @@ Como en Spotify: una jam es un **grupo privado**. Se entra con el enlace de invi
 
 La función `votar()` guarda el voto o, si ya habías votado, lo cambia por la opción nueva. Así, cambiar de opinión es un solo toque y nunca hay dos votos de la misma persona.
 
+#### Amigos · v2 · amigos
+
+**Implementado** en `supabase/migrations/20261220120000_v2_amigos.sql`. Cómo funciona, decisiones y pruebas: `docs/amigos.md`. Se añade a alguien por su enlace (`rotllo.app/a/<codigo>`) o por su @usuario exacto, siempre con solicitud y aceptación. Nadie escribe directamente en estas tablas: RLS solo deja leer lo tuyo y todo lo demás pasa por las funciones de 3.4.
+
+**`amistades`**
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `id` | uuid PK | |
+| `de` | uuid → perfiles | Quien pidió la amistad. |
+| `para` | uuid → perfiles | Quien la recibe. `de` ≠ `para`. |
+| `estado` | enum `pendiente`/`aceptada` | Rechazar o quitar borra la fila. |
+| `creado_en`, `aceptada_en` | timestamptz | |
+
+Un índice único sobre la pareja (`least(de, para)`, `greatest(de, para)`) impide que haya dos filas para las mismas dos personas.
+
+**`bloqueos`**
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `quien` | uuid → perfiles | PK compuesta (`quien`, `bloqueado`). |
+| `bloqueado` | uuid → perfiles | No se entera: recibe el mismo error que si no existieras. |
+| `creado_en` | timestamptz | |
+
+**`enlaces_amistad`**
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `user_id` | uuid PK → perfiles | Uno por persona. |
+| `codigo` | text único | 12 letras y números, como el de la jam. Se puede cambiar; el viejo deja de valer. |
+| `creado_en` | timestamptz | |
+
+**`invitaciones_jam`**
+
+| Campo | Tipo | Notas |
+|---|---|---|
+| `jam_id` | uuid → jams | PK compuesta (`jam_id`, `para`). |
+| `para` | uuid → perfiles | Un amigo de quien invita. |
+| `de` | uuid → perfiles | Miembro activo de la jam. Si sale o le expulsan, sus invitaciones se borran. |
+| `creado_en` | timestamptz | |
+
+Todas las claves ajenas borran en cascada, así que al borrar la cuenta no queda nada de esto.
+
 #### Notificaciones · después de la v1
 
 **`dispositivos_push`**: los móviles a los que se puede mandar una notificación (ADR-006).
@@ -546,7 +591,7 @@ El admin puede leer y cambiar todo en todas las tablas (`es_admin()`). No se rep
 
 | Tabla | select | insert | update | delete |
 |---|---|---|---|---|
-| `perfiles` (lo público) | Cualquiera con cuenta. | Lo crea un trigger al registrarse. | Uno mismo. | Nadie. Borrar la cuenta va por una función. |
+| `perfiles` (lo público) | Uno mismo, la gente con la que tienes amistad o una solicitud, y quien está contigo en una jam (`privado.ve_perfil`, desde v2 · amigos; antes, cualquiera con cuenta). | Lo crea un trigger al registrarse. | Uno mismo. | Nadie. Borrar la cuenta va por una función. |
 | `perfiles_privados` | Uno mismo. | Lo crea el mismo trigger (en `incompleto`). | Uno mismo. Puede poner `fecha_nacimiento` una vez (y entonces pasa a `activo` si tiene 18 o más). No puede cambiar `estado` por su cuenta. | Nadie. |
 | `admins_rotllo` | Solo admin | Solo admin | — | Solo admin |
 | `locales` | Todos, si está `verificado`. Sus miembros, siempre. | Usuario, mediante `crear_local()` | Propietario y editor: sus datos. Nunca `estado_verificacion` ni `stripe_*`. | Nadie (se suspende) |
@@ -567,8 +612,12 @@ El admin puede leer y cambiar todo en todas las tablas (`es_admin()`). No se rep
 | `miembros_jam` · v2 · jam | Miembros activos de esa jam | Solo mediante `unirse_a_jam(codigo)` | Solo mediante `expulsar_de_jam()` (creador) | Mediante `salir_de_jam()` |
 | `votaciones`, `opciones_voto` · v2 · jam | Miembros activos de la jam | Solo mediante `crear_votacion()` (miembro activo) | Solo mediante `cerrar_votacion()` (quien la creó o el creador de la jam) | — |
 | `votos` · v2 · jam | Miembros activos de la jam | Solo mediante `votar()`, si la votación está abierta y no ha pasado su fecha | Mediante `votar()` (cambiar el voto) | Al expulsar o borrar la cuenta |
+| `amistades` · v2 · amigos | Los dos de la pareja | Mediante `pedir_amistad()` o `pedir_amistad_por_enlace()` | Mediante `responder_amistad()` (quien la recibe) | Mediante `responder_amistad()` (rechazar), `quitar_amistad()` o `bloquear()` |
+| `bloqueos` · v2 · amigos | Solo quien bloquea | Mediante `bloquear()` | — | Mediante `desbloquear()` |
+| `enlaces_amistad` · v2 · amigos | Su dueño | Mediante `mi_enlace_amistad()` | Mediante `nuevo_enlace_amistad()` | Al borrar la cuenta |
+| `invitaciones_jam` · v2 · amigos | Quien invita y quien recibe | Mediante `invitar_a_jam()` (solo a amigos) | — | Al responder, bloquear, quitar la amistad o salir de la jam quien invitó |
 
-Sin cuenta no se lee ninguna tabla de la jam. Lo único público es `ver_jam_publica(codigo)`: título, plan y cuánta gente hay, sin nombres.
+Sin cuenta no se lee ninguna tabla de la jam. Lo único público es `ver_jam_publica(codigo)`: título, plan y cuánta gente hay, sin nombres. En amigos pasa igual: sin cuenta solo se puede llamar a `ver_enlace_amistad(codigo)`, que da el nombre y el @usuario del dueño del enlace.
 | `reportes` | Quien lo envió (solo el suyo) | Usuario activo | Admin | — |
 
 Ejemplo de cómo se escribe una de estas reglas en SQL (los planes visibles para todos):
@@ -614,6 +663,13 @@ Algunas acciones son demasiado delicadas para una regla simple: tienen que hacer
 | `votar(opcion_id)` · v2 · jam | SQL | Guarda tu voto o lo cambia por el nuevo. |
 | `cerrar_votacion(votacion_id)` · v2 · jam | SQL | Quien la creó o el creador de la jam. |
 | `privado.archivar_jams()` · v2 · jam | pg_cron, 03:30 UTC | Cierra las votaciones caducadas y archiva las jams 7 días después del plan o tras 30 días sin votos. |
+| `pedir_amistad(usuario)`, `pedir_amistad_por_enlace(codigo)` · v2 · amigos | SQL | Envía la solicitud (pide nombre visible, como mucho 30 al día). Si la otra persona ya te la había pedido, quedáis como amigos. Si te ha bloqueado, el error es el mismo que si no existiera. |
+| `ver_enlace_amistad(codigo)` · v2 · amigos | SQL | Lo único que ve alguien sin cuenta: nombre y @usuario del dueño del enlace. |
+| `responder_amistad(de, aceptar)`, `quitar_amistad(otro)` · v2 · amigos | SQL | Aceptar o rechazar una solicitud; quitar a un amigo o cancelar tu solicitud. |
+| `bloquear(otro)`, `desbloquear(otro)` · v2 · amigos | SQL | Bloquear borra también la amistad, las solicitudes y las invitaciones entre los dos. |
+| `mi_enlace_amistad()`, `nuevo_enlace_amistad()` · v2 · amigos | SQL | Tu código (se crea la primera vez) y cambiarlo. |
+| `mis_amigos()`, `mis_bloqueados()` · v2 · amigos | SQL | Las listas de la pantalla Amigos. |
+| `invitar_a_jam(jam, amigos)`, `mis_invitaciones_jam()`, `responder_invitacion_jam(jam, aceptar)` · v2 · amigos | SQL | Invitar a amigos a una jam en la que estás (hasta 29 a la vez), ver tus invitaciones y aceptarlas (con las mismas comprobaciones que el enlace) o rechazarlas. |
 
 ---
 
@@ -622,7 +678,7 @@ Algunas acciones son demasiado delicadas para una regla simple: tienen que hacer
 Implementado en `supabase/migrations/` y probado con los tests de `supabase/tests/database/`. Cambios respecto a lo de arriba:
 
 - **`planes_feed`**: una vista que junta plan, local, categoría y la primera foto en una sola fila, con `lat` y `lng`. El feed y la ficha leen de aquí, y como la vista usa las reglas de quien consulta, cada persona ve solo lo que le toca.
-- **Perfil en dos tablas** (migración de ajustes de seguridad): `perfiles` guarda lo público (username, nombre_visible, avatar_url) y lo ve cualquiera con cuenta; `perfiles_privados` guarda `fecha_nacimiento`, `idioma` y `estado`, y solo lo ve su dueño. Sustituye a la vista `perfiles_publicos`, que Supabase marcaba como insegura porque se saltaba las reglas.
+- **Perfil en dos tablas** (migración de ajustes de seguridad): `perfiles` guarda lo público (username, nombre_visible, avatar_url) y lo veía cualquiera con cuenta (desde v2 · amigos, solo la gente con la que tienes relación: ver 3.3); `perfiles_privados` guarda `fecha_nacimiento`, `idioma` y `estado`, y solo lo ve su dueño. Sustituye a la vista `perfiles_publicos`, que Supabase marcaba como insegura porque se saltaba las reglas.
 - **Funciones de ayuda de las reglas**: en el esquema `privado`, fuera de la API. En `public` solo quedan `crear_local` (con cuenta) y `registrar_clic` (todos).
 - **`locales_privado`**: no tiene `notas_verificacion`. El dueño del local puede leer esa tabla, así que las notas internas no podían ir ahí. Si el admin necesita notas, irán en una tabla solo para admins.
 - **Edad mínima y dirección de un plan**: si no se indican, se copian del local al crear el plan.
@@ -773,7 +829,7 @@ Otros casos que conviene tener presentes:
 
 - **Un local suspendido**: sus planes dejan de verse (RLS), y en v2 se paran sus ventas. Las entradas ya vendidas siguen siendo válidas salvo que se cancele el plan.
 - **Un plan que ya ha pasado**: un trabajo de `pg_cron` lo marca `finalizado` cuando termina, o 6 horas después de empezar si no tiene hora de fin. Sale del feed.
-- **Borrar la cuenta (RGPD)**: se anonimiza el perfil. Las compras se conservan por obligación fiscal, pero sin datos personales visibles, En la jam, se borran sus membresías y sus votos, sus jams y votaciones quedan sin autor, y si una jam se queda sin nadie, se borra.
+- **Borrar la cuenta (RGPD)**: se anonimiza el perfil. Las compras se conservan por obligación fiscal, pero sin datos personales visibles, En la jam, se borran sus membresías y sus votos, sus jams y votaciones quedan sin autor, y si una jam se queda sin nadie, se borra. En amigos, se borran sus amistades, solicitudes, bloqueos (hechos y recibidos), su enlace y sus invitaciones.
 
 ---
 
@@ -792,14 +848,12 @@ Para lanzar rápido, esto **no** entra en v1 ni en la primera versión de v2:
 - **QR que cambia cada pocos segundos** para evitar capturas.
 - **Verificación de DNI dentro de la app.**
 - **Verificación automática de locales**: es manual, por un admin.
-- **Bloquear a un usuario** a nivel global (en el MVP: expulsar de la jam, salir y reportar).
 - **Chat en la jam**: la conversación sigue en WhatsApp. Si se pide, se añadiría la tabla `mensajes` del diseño original.
 - **Reseñas y valoraciones** de planes o locales.
-- **Planes que se repiten** ("todos los jueves"): en el MVP se duplica el plan.
 - **Estadísticas avanzadas para locales**: en el MVP, solo entradas vendidas y escaneadas.
 - **Traducción automática** de los planes: cada local escribe en su idioma.
 - **Recomendaciones personalizadas**: el feed se ordena por fecha y distancia.
-- **Login con Apple o TikTok, perfiles sociales y seguidores.**
+- **Login con Apple o TikTok, perfiles sociales y seguidores.** Hay amigos privados (v2 · amigos), pero sin buscador, sin seguidores y sin perfiles públicos.
 
 ---
 
