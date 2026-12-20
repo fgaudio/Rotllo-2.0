@@ -51,7 +51,7 @@ En los dos casos se **envía una solicitud** y la otra persona tiene que aceptar
 
 | Qué | Archivo |
 |---|---|
-| Tablas, reglas, funciones y el cambio en `perfiles` | `supabase/migrations/20261220120000_v2_amigos.sql` |
+| Tablas, reglas, funciones y el cambio en `perfiles` | `supabase/migrations/20261220220136_v2_amigos.sql` |
 | Tests de la base de datos | `supabase/tests/database/12_amigos.test.sql` (y el 01, adaptado a los perfiles privados) |
 | Llamadas a las funciones y errores | `src/lib/amigos.ts` |
 | Nombre y @usuario | `src/lib/nombre.ts`, Perfil (`src/app/(tabs)/perfil.tsx`) |
@@ -121,7 +121,17 @@ Errores propios: `RT010` no existe (o te ha bloqueado), `RT011` la tienes bloque
   - invitar al crear la jam y desde dentro;
   - el @usuario en Perfil, también uno ocupado.
 
-**No probado todavía:** la app contra el Supabase real (la migración aún no está aplicada), los deep links `/a/...` en un móvil y dos móviles a la vez.
+**En el Supabase real** (20 de diciembre de 2026): aplicada `20261220220136_v2_amigos.sql`. Comprobado:
+- las 4 tablas tienen RLS y una regla cada una, solo para leer;
+- `perfiles` queda con «editar el mío» y «ver (los que te tocan)»;
+- sin cuenta solo se puede llamar a `ver_enlace_amistad`, y ninguna tabla nueva se lee;
+- con cuenta se pueden llamar las 14 funciones;
+- el trigger `miembros_jam_quitar_invitaciones` existe;
+- los avisos de seguridad de Supabase no traen nada nuevo: son los mismos tipos que con la jam.
+
+Desde aquí, los perfiles son privados: las páginas del boceto antiguo que leían perfiles ajenos ya no los ven.
+
+**No probado todavía:** la app contra el Supabase real, los deep links `/a/...` en un móvil y dos móviles a la vez.
 
 ## Probar el enlace en local
 

@@ -468,7 +468,7 @@ La función `votar()` guarda el voto o, si ya habías votado, lo cambia por la o
 
 #### Amigos · v2 · amigos
 
-**Implementado** en `supabase/migrations/20261220120000_v2_amigos.sql`. Cómo funciona, decisiones y pruebas: `docs/amigos.md`. Se añade a alguien por su enlace (`rotllo.app/a/<codigo>`) o por su @usuario exacto, siempre con solicitud y aceptación. Nadie escribe directamente en estas tablas: RLS solo deja leer lo tuyo y todo lo demás pasa por las funciones de 3.4.
+**Implementado** en `supabase/migrations/20261220220136_v2_amigos.sql`. Cómo funciona, decisiones y pruebas: `docs/amigos.md`. Se añade a alguien por su enlace (`rotllo.app/a/<codigo>`) o por su @usuario exacto, siempre con solicitud y aceptación. Nadie escribe directamente en estas tablas: RLS solo deja leer lo tuyo y todo lo demás pasa por las funciones de 3.4.
 
 **`amistades`**
 
