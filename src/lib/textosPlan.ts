@@ -3,6 +3,7 @@
 import type { TFunction } from 'i18next';
 
 import { diaDe, inminencia } from './agenda';
+import { diaNocturno } from './filtros';
 import { distanciaEnMetros, distanciaRedonda, type Punto } from './distancia';
 import { formatearDia, formatearHora } from './formatos';
 import type { Plan } from './tipos';
@@ -28,6 +29,16 @@ export function textosDeFecha(plan: Pick<Plan, 'empiezaEn' | 'terminaEn'>, t: TF
     aviso = t('cuando.empiezaEn', { tiempo });
   }
   return { dia: nombreDia, hora, rotulo: `${nombreDia} · ${hora}`, aviso, completa: formatearDia(dia, idioma, 'largo') };
+}
+
+// El rótulo de una fila del panel del local: "Hoy · 22:00", "Mañana · 20:30" y, si no, el día con
+// su fecha ("sáb 12 dic · 22:00"), porque ahí salen planes ya pasados y otros de dentro de semanas.
+// A diferencia del feed, un plan pasado no se cuenta como de hoy.
+export function rotuloDelPanel(plan: Pick<Plan, 'empiezaEn'>, t: TFunction, idioma: string, ahora = new Date()): string {
+  const dia = diaNocturno(new Date(plan.empiezaEn));
+  const faltan = Math.round((dia.getTime() - diaNocturno(ahora).getTime()) / 86_400_000);
+  const nombre = faltan === 0 ? t('cuando.hoy') : faltan === 1 ? t('cuando.manana') : formatearDia(dia, idioma, 'fecha');
+  return `${nombre} · ${formatearHora(plan.empiezaEn, idioma)}`;
 }
 
 // "a 600 m" o "a 1,2 km": lo lejos que queda un plan de la persona. Sin posición, nada.

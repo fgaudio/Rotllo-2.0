@@ -42,11 +42,12 @@ export function formatearHora(iso: string, idioma: string): string {
 
 // Los días de la agenda son "días de noche" (ver filtros.ts) y llegan como medianoche UTC:
 // por eso estos formatos van en UTC y no en hora de Valencia.
-type ParteDia = 'largo' | 'agenda' | 'corto';
+type ParteDia = 'largo' | 'agenda' | 'corto' | 'fecha';
 const PARTES: Record<ParteDia, Intl.DateTimeFormatOptions> = {
   largo: { weekday: 'long', day: 'numeric', month: 'long' }, // "miércoles, 11 de noviembre"
   agenda: { weekday: 'long', day: 'numeric' }, // "viernes 13"
   corto: { weekday: 'short' }, // "vie"
+  fecha: { weekday: 'short', day: 'numeric', month: 'short' }, // "sáb 12 dic"
 };
 
 export function formatearDia(dia: Date, idioma: string, parte: ParteDia): string {

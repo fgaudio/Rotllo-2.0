@@ -4,6 +4,7 @@
 import { ESTILOS_CARTEL, TEXTO_CARTEL_MAX } from './cartel';
 import { diaNocturno, enValencia, instanteValencia } from './filtros';
 import { urlDeFoto } from './fotos';
+import { ANTERIORES_POR_PAGINA, filtrosDePestana, type Pestana } from './panelLocal';
 import { supabase } from './supabase';
 import type { ConfigCartel, EstiloCartel, ModoEntradas, Plan } from './tipos';
 
@@ -358,10 +359,16 @@ function aPlanLocal(f: FilaPlan): PlanLocal {
   };
 }
 
-// Todos los planes de un local, del más nuevo al más antiguo (borradores incluidos).
-export async function obtenerPlanesDeLocal(localId: string): Promise<PlanLocal[]> {
+// Los planes de una pestaña del panel (src/lib/panelLocal.ts). «Próximos» se pide entero, del
+// más cercano al más lejano, para que ninguno se quede fuera aunque el local tenga cientos de
+// planes antiguos. «Anteriores» va por páginas, del más reciente al más antiguo.
+export async function obtenerPlanesDeLocal(localId: string, pestana: Pestana, ahora: Date, desde = 0): Promise<PlanLocal[]> {
   if (!supabase) return [];
-  const { data, error } = await supabase.from('planes').select(COLUMNAS).eq('local_id', localId).order('empieza_en', { ascending: false }).limit(200);
+  const consulta = supabase.from('planes').select(COLUMNAS).eq('local_id', localId).or(filtrosDePestana(ahora)[pestana]);
+  const { data, error } =
+    pestana === 'proximos'
+      ? await consulta.order('empieza_en', { ascending: true }).limit(500)
+      : await consulta.order('empieza_en', { ascending: false }).range(desde, desde + ANTERIORES_POR_PAGINA - 1);
   if (error) throw error;
   return (data as unknown as FilaPlan[]).map(aPlanLocal);
 }
