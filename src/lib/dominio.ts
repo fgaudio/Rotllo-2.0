@@ -10,3 +10,6 @@ export const URL_PUBLICA = (process.env.EXPO_PUBLIC_URL_PUBLICA || 'https://rotl
 
 // Solo el dominio (sin https:// ni puerto), para la configuración de iOS y Android.
 export const DOMINIO = URL_PUBLICA.replace(/^https?:\/\//, '').split(/[/:]/)[0];
+
+// Adónde escriben los locales para lo que solo puede cambiar el equipo (nombre y dirección).
+export const EMAIL_EQUIPO = 'hola@rotllo.app';
