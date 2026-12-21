@@ -17,7 +17,7 @@ import { VistaPreviaPlan } from '@/components/VistaPreviaPlan';
 import { es } from '@/i18n/es';
 import { ESTILOS_CARTEL, TEXTO_CARTEL_MAX } from '@/lib/cartel';
 import { formatearDia } from '@/lib/formatos';
-import { elegirFoto, quitarFotoDePlan, subirFotoDePlan, usarFotoDePlan, type FotoElegida } from '@/lib/fotos';
+import { copiarFotoDePlan, elegirFoto, quitarFotoDePlan, subirFotoDePlan, type FotoElegida } from '@/lib/fotos';
 import { obtenerMisLocales, type Local } from '@/lib/locales';
 import {
   actualizarSerieDesde,
@@ -65,10 +65,12 @@ export default function PlanDelLocalScreen() {
     id,
     local: localParam,
     duplicar,
+    dia: diaParam,
   } = useLocalSearchParams<{
     id: string;
     local?: string;
     duplicar?: string;
+    dia?: string; // un plan nuevo que ya empieza con ese día elegido («Crear plan para el finde»)
   }>();
   const { t } = useTranslation();
   const s = useEstilos();
@@ -114,13 +116,13 @@ export default function PlanDelLocalScreen() {
       </View>
     );
   }
-  return <Formulario key={cargado.plan?.id ?? 'nuevo'} local={local} plan={cargado.plan} original={cargado.original} />;
+  return <Formulario key={cargado.plan?.id ?? 'nuevo'} local={local} plan={cargado.plan} original={cargado.original} diaInicial={esNuevo ? (diaParam ?? null) : null} />;
 }
 
 type Confirmacion = 'cancelar' | 'borrar' | null;
 type Alcance = 'solo' | 'siguientes'; // en un plan que se repite: «Solo esta fecha» o «Esta y las siguientes»
 
-function Formulario({ local, plan, original }: { local: Local; plan: PlanLocal | null; original: PlanLocal | null }) {
+function Formulario({ local, plan, original, diaInicial }: { local: Local; plan: PlanLocal | null; original: PlanLocal | null; diaInicial: string | null }) {
   const { t, i18n } = useTranslation();
   const s = useEstilos();
   const ahora = new Date();
@@ -128,7 +130,12 @@ function Formulario({ local, plan, original }: { local: Local; plan: PlanLocal |
   const editable = situacion === 'borrador' || situacion === 'publicado';
   const verificado = local.estado === 'verificado';
 
-  const [datos, setDatos] = useState<DatosPlan>(() => (plan ? aFormulario(plan) : original ? duplicarDatos(original) : PLAN_VACIO));
+  const [datos, setDatos] = useState<DatosPlan>(() => {
+    if (plan) return aFormulario(plan);
+    const base = original ? duplicarDatos(original) : PLAN_VACIO;
+    // Solo un día que se pueda elegir en el formulario (de hoy en adelante).
+    return diaInicial && diasParaElegir(ahora).includes(diaInicial) ? { ...base, dia: diaInicial } : base;
+  });
   // «Se repite» en un plan nuevo: hasta dentro de cuántos meses (null = sin fin).
   const [mesesHasta, setMesesHasta] = useState<number | null>(null);
   const serie = plan?.serie ?? null;
@@ -201,8 +208,8 @@ function Formulario({ local, plan, original }: { local: Local; plan: PlanLocal |
     } else if (fotoQuitada && plan?.fotoUrl) {
       await quitarFotoDePlan(resultado.valor);
     } else if (fotoHeredada && !fotoQuitada) {
-      const usada = await usarFotoDePlan(resultado.valor, fotoHeredada.ruta);
-      if (!usada.ok) {
+      const copiada = await copiarFotoDePlan(resultado.valor, fotoHeredada.ruta);
+      if (!copiada.ok) {
         setGuardando(null);
         return setErrorGuardar(t('misPlanes.foto.errorSubir'));
       }
