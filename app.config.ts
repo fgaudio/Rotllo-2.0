@@ -11,7 +11,8 @@ import { DOMINIO } from './src/lib/dominio.ts'; // dominio de los deep links (AD
 const config: ExpoConfig = {
   name: 'Rotllo',
   slug: 'rotllo',
-  version: '0.1.0',
+  owner: 'rotllo', // cuenta de Expo (EAS Build)
+  version: '0.7.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png', // PROVISIONAL: icono de la plantilla de Expo
   scheme: 'rotllo',
@@ -95,6 +96,9 @@ const config: ExpoConfig = {
       },
     ],
   ],
+  extra: {
+    eas: { projectId: 'c32ab999-8264-4b09-9b58-bcb17615a827' }, // proyecto @rotllo/rotllo en EAS
+  },
   experiments: {
     typedRoutes: true,
     reactCompiler: true,
