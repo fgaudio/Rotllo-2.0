@@ -93,6 +93,9 @@ Cada plan tiene su imagen para stories, ya hecha.
 
 ## 5. Después de publicar
 
+- **Tu panel de un vistazo:** arriba sale tu próximo plan («Esta noche · 22:00»), con **Editar** y **Compartir**. Si no tienes nada publicado este finde, te avisamos en amarillo con un botón para crear uno. Debajo, **Próximos** (lo que viene y tus borradores) y **Anteriores** (lo que ya pasó).
+- **Repetir un plan parecido:** toca el botón de copiar del plan. Se abre uno nuevo con todo igual, la foto incluida, y solo eliges el día.
+- **Tu dirección y tu barrio:** en el botón de ajustes de arriba, **Datos del local**. Si tu local está verificado, el nombre y la dirección solo los cambiamos nosotros: escríbenos a hola@rotllo.app desde el email de contacto del local.
 - **Cambiar algo:** en **Mi local**, toca el plan, cámbialo y toca **Guardar cambios**.
 - **Cuánta gente va a comprar entrada:** en cada plan pone cuántos clics lleva el botón **Pillar entrada**. Es una idea de cuánta gente se ha interesado. Cuenta como mucho un clic por persona cada hora. Las ventas de verdad las ves en tu ticketera: los enlaces de Rotllo llevan la marca `utm_source=rotllo` para que sepas cuántas vienen de aquí.
 - **Cancelar un plan:** toca **Cancelar plan**. Sigue saliendo marcado como «Cancelado», para avisar a quien lo había guardado. No se puede deshacer: si al final se hace, crea uno nuevo.

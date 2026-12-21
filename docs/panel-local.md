@@ -1,12 +1,15 @@
 # Panel del local
 
-Dónde un bar, una discoteca o un sitio de actividades se da de alta y publica sus planes. Se construye en tres rondas.
+Dónde un bar, una discoteca o un sitio de actividades se da de alta y publica sus planes. Se construye por rondas.
 
 | Ronda | Qué incluye | Estado |
 |---|---|---|
 | **1. El local** | Alta, estado de la revisión y la pantalla del equipo para aprobar | Hecha (13 de noviembre de 2026) |
 | **2. Los planes** | Crear, editar, publicar y cancelar, con el editor de cartel | Hecha (14 de noviembre de 2026) |
 | **3. El flyer** | Subir una foto o un flyer propio como cartel | Hecha (15 de noviembre de 2026) |
+| **4. La vista previa** | Ver el plan en el feed y en su ficha antes de publicar | Hecha |
+| **5. Repetir y duplicar** | Planes que se repiten solos y «Duplicar plan» | Hecha (18 de diciembre de 2026) |
+| **6. Ordenar el panel** | Qué tienes hoy, cómo va y qué te falta publicar (fases 1 a 4) | Fase 1 hecha (21 de diciembre de 2026) |
 
 ## Ronda 1: el local
 
@@ -230,3 +233,51 @@ Ver la vista previa en claro y en oscuro a la vez, y en otros tamaños de pantal
 ### Fuera de esta ronda
 
 Repetir cada mes o ciertos días de la semana, cambiar la repetición de una serie ya creada, y avisar a quien guardó una fecha cuando cambia o se cancela (llegará con las notificaciones).
+
+## Ronda 6: ordenar el panel
+
+El objetivo: que el dueño de un bar abra el panel un jueves a las 18:00 y vea en 5 segundos qué tiene hoy, cómo va y qué le falta publicar. La referencia visual es el boceto `prototipos/panel-local/index.html` (los 7 estados; `?solo=e1` enseña uno y `?modo=claro` el modo claro). Va en cuatro fases: 1, ordenar el panel; 2, datos del local e Instagram; 3, números por plan; 4, resumen y cierre.
+
+### Fase 1: cómo funciona
+
+1. **Cabecera:** «Mi local», el nombre y, si está verificado, solo un tilde (los lectores de pantalla leen «Local verificado»). La tarjeta grande de estado queda para «En revisión», «Rechazado» y «Suspendido». El botón de ajustes, arriba a la derecha, abre **Datos del local**.
+2. **Datos del local** (`/local/datos`): nombre, tipo, dirección, barrio y «Ver en el mapa», que ya no están en el panel. En un local verificado, nombre y dirección llevan un candado y se explica cómo pedir el cambio (escribir a `hola@rotllo.app` desde el email de contacto del local). En esta fase es de solo lectura; la fase 2 deja editar Instagram, barrio y email.
+3. **Arriba del todo, el próximo plan publicado**, con cartel, «Esta noche · 22:00» (o «Mañana», o el día con su fecha), el precio y dos botones: «Editar» y «Compartir». Si empieza en menos de unas horas, el rótulo vivo dice «Empieza en 4 h».
+4. **Aviso del finde:** si el local está verificado y no tiene nada publicado entre ahora y el domingo a las 06:00, sale en amarillo «Nada publicado este finde», con «Crear plan para el finde», que abre el formulario con el viernes ya elegido (o hoy, si ya es finde).
+5. **«Crear plan»**, siempre a la vista sin bajar.
+6. **Dos pestañas:**
+   - **Próximos:** publicados en curso o futuros y borradores, de lo más cercano a lo más lejano, en grupos: «Por arreglar» (borradores con la fecha pasada, con el aviso «La fecha ya ha pasado. Cámbiala para publicarlo.»), «Hoy», «Esta semana», «Este finde» y «Más adelante».
+   - **Anteriores:** terminados y cancelados, de lo más reciente a lo más antiguo, de 30 en 30 con «Ver más».
+7. **Duplicar** (el botón de copiar en cada fila) abre el formulario relleno, sin día y como plan nuevo. Si lleva foto, **se copia el archivo** a la carpeta del plan nuevo.
+8. Quien tiene **más de un local** elige arriba cuál ve.
+
+### Fase 1: decisiones
+
+- **El día va de 06:00 a 06:00**, como en el feed (`src/lib/filtros.ts`): un plan a las 02:00 del viernes es «de hoy» el jueves.
+- **Dos consultas en vez de una:** antes se traían los 200 planes más recientes por fecha, así que un local con muchos planes pasados podía perder los próximos. Ahora «Próximos» se pide entero (hasta 500, ordenados por fecha) y «Anteriores» por páginas. Un plan sin hora de fin cuenta como terminado 6 horas después de empezar, igual que en el feed.
+- **Las fechas del panel no son las del feed:** el feed nunca enseña planes pasados y cuenta como «de hoy» uno que empezó ayer y sigue. En el panel sí hay planes pasados, así que fuera de «Hoy» y «Mañana» cada fila lleva su fecha («sáb 12 dic · 22:00»), y un plan pasado ya no sale como «Hoy».
+- **Duplicar copia la foto** en vez de compartirla: «Quitar la foto» y «Cambiar la foto» borran el archivo, y con la foto compartida podían romper la del plan original. Ahora cada plan duplicado tiene su archivo (`copiarFotoDePlan`, que sustituye a `usarFotoDePlan`). Las fechas de una serie siguen compartiendo la suya, protegida por la regla de Storage de la ronda 5.
+- **Sin números en la tabla de pestañas:** el boceto enseñaba cuántos planes había en «Próximos»; se quitó porque ya se ven en la lista y añadía ruido.
+
+### Fase 1: dónde está cada cosa
+
+| Archivo | Qué hace |
+|---|---|
+| `src/lib/panelLocal.ts` | Las reglas sin red: en qué pestaña va cada plan, los filtros de cada consulta, el orden, los grupos, el próximo publicado, el aviso del finde y el día para el finde |
+| `src/lib/panelLocal.test.ts` | 25 tests de lo anterior y de las fechas de las filas |
+| `src/lib/planesLocal.ts` | `obtenerPlanesDeLocal(local, pestaña, ahora, desde)`: las dos consultas |
+| `src/lib/textosPlan.ts` | `rotuloDelPanel`: «Hoy · 22:00», «Mañana · 20:30» o «sáb 12 dic · 22:00» |
+| `src/lib/fotos.ts` | `copiarFotoDePlan`: copia la foto del plan original al duplicar |
+| `src/components/PlanesDelLocal.tsx` | El próximo plan, el aviso del finde, «Crear plan», las pestañas y las filas |
+| `src/app/local/index.tsx` | La cabecera, el tilde, el selector de locales y la tarjeta de estado |
+| `src/app/local/datos.tsx` | Datos del local (solo lectura en esta fase) |
+| `src/app/local/plan/[id].tsx` | Acepta `?dia=AAAA-MM-DD` para abrir un plan nuevo con el día elegido |
+
+No hay cambios en la base de datos en esta fase.
+
+### Fase 1: probado
+
+- **Tests:** 237 de la app (25 nuevos del panel y 3 de copiar la foto) y los 424 de la base de datos, todos pasan. `typecheck` y `lint` sin errores.
+- **En el navegador, con un Supabase simulado** (jueves a las 18:00): local verificado con plan esta noche (tilde, «Esta noche · 22:00», los cuatro grupos, el borrador con fecha pasada con su fecha y su aviso, «Crear plan» sin bajar y el orden de las dos consultas); sin nada el finde (el aviso y que su botón abra el formulario con el viernes elegido); local en revisión (sin tilde, con la tarjeta y sin aviso); dos locales; «Anteriores» y «Duplicar»; y Datos del local.
+- **No probado:** en un móvil y con el Supabase real (copiar una foto de verdad en Storage).
+

@@ -276,7 +276,7 @@ const T = {
   anteriores: 'Anteriores',
   fechaPasada: 'La fecha ya ha pasado. Cámbiala para publicarlo.',
   avisoTitulo: 'Nada publicado este finde',
-  avisoTexto: 'Publica algo y tu local sale en «Este finde», que es lo que más se mira.',
+  avisoTexto: 'Publica algo y tu local sale en «Este finde», donde la gente busca qué hacer.',
   avisoBoton: 'Crear plan para el finde',
   pendienteTexto: 'Lo estamos revisando. Cuando esté aprobado podrás publicar tus planes. Mientras, puedes dejarlos preparados.',
   mejorTitulo: 'Qué te funciona mejor',
@@ -375,7 +375,7 @@ function semana({ visitas, guardados, dv, dg }) {
   return `<div class="seccion"><h3 class="display">${T.estaSemana}</h3><span>Lun 11 – hoy</span></div>
     <div class="cifras">${cifra(T.visitas, visitas, dv)}${cifra(T.guardados, guardados, dg)}</div>`;
 }
-const pestanas = (on, cuantos) => `<div class="pestanas" role="tablist"><span class="chip ${on === 0 ? 'on' : ''}" role="tab">${T.proximos}${cuantos[0] != null ? ` <small>${cuantos[0]}</small>` : ''}</span><span class="chip ${on === 1 ? 'on' : ''}" role="tab">${T.anteriores}</span></div>`;
+const pestanas = (on, cuantos) => `<div class="pestanas" role="tablist"><span class="chip ${on === 0 ? 'on' : ''}" role="tab">${T.proximos}</span><span class="chip ${on === 1 ? 'on' : ''}" role="tab">${T.anteriores}</span></div>`;
 
 const SITUACION = { publicado: ['Publicado', 'bien'], borrador: ['Borrador', 'espera'], cancelado: ['Cancelado', 'mal'], terminado: ['Terminado', 'neutro'] };
 function fila({ cuando, titulo, cat, tipo, sit, visitas, guardados, repite, pasada }) {
@@ -398,15 +398,18 @@ const CATA = { titulo: 'Cata de vermuts', cat: 'talleres', tipo: 'cinta' };
 
 const PROXIMOS_PLACETA = [
   ['Por arreglar', [
-    { ...TAPAS, cuando: 'Mié 13 · 21:00', sit: 'borrador', pasada: true },
+    { ...TAPAS, cuando: 'Mié 13 ene · 21:00', sit: 'borrador', pasada: true },
+  ]],
+  ['Hoy', [
+    { ...ACUSTICO, tipo: 'serie', cuando: 'Hoy · 22:00', sit: 'publicado', visitas: 146, guardados: 23, repite: true },
   ]],
   ['Este finde', [
-    { ...QUIZ, cuando: 'Vie 15 · 20:00', sit: 'publicado', visitas: 98, guardados: 14 },
-    { ...VERMUT, cuando: 'Sáb 16 · 13:00', sit: 'publicado', visitas: 61, guardados: 9, repite: true },
+    { ...QUIZ, cuando: 'Mañana · 20:00', sit: 'publicado', visitas: 98, guardados: 14 },
+    { ...VERMUT, cuando: 'Sáb 16 ene · 13:00', sit: 'publicado', visitas: 61, guardados: 9, repite: true },
   ]],
   ['Más adelante', [
-    { ...ACUSTICO, tipo: 'serie', cuando: 'Jue 21 · 22:00', sit: 'publicado', visitas: 7, guardados: 2, repite: true },
-    { ...CATA, cuando: 'Sáb 23 · 18:00', sit: 'borrador' },
+    { ...ACUSTICO, tipo: 'serie', cuando: 'Jue 21 ene · 22:00', sit: 'publicado', visitas: 7, guardados: 2, repite: true },
+    { ...CATA, cuando: 'Sáb 23 ene · 18:00', sit: 'borrador' },
   ]],
 ];
 
@@ -423,7 +426,7 @@ function e1(y = 0) {
 
 function e2() {
   return `<div class="pagina">${estado()}${barraSup()}${selectorLocales(['Bar La Placeta', 'Café Malva-rosa'], 1)}${cabecera('Café Malva-rosa', true)}
-    ${proximo({ rotulo: 'Martes 19 · 20:30', titulo: 'Intercambio de idiomas', cat: 'social', tipo: 'inicial', lugar: 'Gratis · se repite cada martes', visitas: 34, guardados: 6 })}
+    ${proximo({ rotulo: 'Mar 19 ene · 20:30', titulo: 'Intercambio de idiomas', cat: 'social', tipo: 'inicial', lugar: 'Gratis · se repite cada martes', visitas: 34, guardados: 6 })}
     ${aviso()}
     ${crear()}
     ${semana({ visitas: 88, guardados: 6, dv: -14, dg: null })}
@@ -438,8 +441,8 @@ function e3() {
     <p class="nota">${T.notaUmbral}</p>
     ${pestanas(0, [2])}
     ${grupo('', [
-      { titulo: 'Techno en la Kombu', cat: 'fiesta', tipo: 'foto', cuando: 'Vie 15 · 23:00', sit: 'publicado', visitas: 7, guardados: 1 },
-      { titulo: 'Sesión de vinilo', cat: 'fiesta', tipo: 'cinta', cuando: 'Sáb 23 · 23:30', sit: 'borrador' },
+      { titulo: 'Techno en la Kombu', cat: 'fiesta', tipo: 'foto', cuando: 'Mañana · 23:00', sit: 'publicado', visitas: 7, guardados: 1 },
+      { titulo: 'Sesión de vinilo', cat: 'fiesta', tipo: 'cinta', cuando: 'Sáb 23 ene · 23:30', sit: 'borrador' },
     ])}</div>`;
 }
 
@@ -448,7 +451,7 @@ function e4() {
     <section class="tarjetaEstado"><span class="etiqueta espera">En revisión</span><p>${T.pendienteTexto}</p></section>
     ${crear()}
     ${pestanas(0, [1])}
-    ${grupo('', [{ titulo: 'Micro abierto', cat: 'cultura', tipo: 'cinta', cuando: 'Vie 22 · 21:30', sit: 'borrador' }])}</div>`;
+    ${grupo('', [{ titulo: 'Micro abierto', cat: 'cultura', tipo: 'cinta', cuando: 'Vie 22 ene · 21:30', sit: 'borrador' }])}</div>`;
 }
 
 function e5(y = 0) {
@@ -459,10 +462,10 @@ function e5(y = 0) {
     ${crear()}
     ${pestanas(1, [5])}
     ${grupo('', [
-      { ...VERMUT, cuando: 'Sáb 9 · 13:00', sit: 'terminado', visitas: 212, guardados: 38, repite: true },
-      { ...QUIZ, cuando: 'Vie 8 · 20:00', sit: 'terminado', visitas: 131, guardados: 19 },
-      { ...ACUSTICO, cuando: 'Jue 7 · 22:00', sit: 'cancelado', visitas: 64, guardados: 8 },
-      { ...VERMUT, cuando: 'Sáb 2 · 13:00', sit: 'terminado', visitas: 188, guardados: 30, repite: true },
+      { ...VERMUT, cuando: 'Sáb 9 ene · 13:00', sit: 'terminado', visitas: 212, guardados: 38, repite: true },
+      { ...QUIZ, cuando: 'Vie 8 ene · 20:00', sit: 'terminado', visitas: 131, guardados: 19 },
+      { ...ACUSTICO, cuando: 'Jue 7 ene · 22:00', sit: 'cancelado', visitas: 64, guardados: 8 },
+      { ...VERMUT, cuando: 'Sáb 2 ene · 13:00', sit: 'terminado', visitas: 188, guardados: 30, repite: true },
     ])}
     <div class="seccion"><h3 class="display">${T.mejorTitulo}</h3></div>
     <div class="mejor">${tipos.map(([t, planes, media, top]) => `<div class="tipo ${top ? 'top' : ''}"><div class="linea1"><b>${t}</b><span>${media} visitas de media · ${planes} planes</span></div><div class="barra"><i style="width:${Math.round((media / max) * 100)}%"></i></div></div>`).join('')}</div>
@@ -525,6 +528,7 @@ const PANTALLAS = [
     'Publicados en curso o futuros y borradores, de lo más cercano a lo más lejano.',
     'Como mucho dos números por plan. Cada número se enseña desde 10; si no llega ninguno, «Aún hay pocos datos».',
     'Un borrador con la fecha pasada sigue aquí, el primero y con aviso. El botón de la derecha duplica el plan.',
+    'Grupos: «Por arreglar», «Hoy», «Esta semana» (de lunes a jueves), «Este finde» y «Más adelante». Fuera de hoy y mañana, cada fila lleva su fecha.',
   ]],
   ['e2', () => e2(), '2 · Verificado, sin nada este finde', [
     'Aviso con botón para crear un plan para el finde (el formulario se abre con el viernes elegido).',
