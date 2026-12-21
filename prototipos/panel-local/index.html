@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotllo · panel del local, ronda 6 (boceto)</title>
+<!--
+  BOCETO del panel del local (no es la app). Datos y números de ejemplo.
+  Referencia visual de las fases 1 a 4 de la ronda 6 (docs/panel-local.md).
+  Momento simulado: jueves 14 de enero, 18:00. El "día" va de 06:00 a 06:00, como en src/lib/filtros.ts.
+  Sin parámetros: los 7 estados en oscuro y en claro.
+  ?modo=claro u ?modo=oscuro: solo ese modo.  ?solo=<id>: una sola pantalla, sin marco (para capturas).
+  Ids: e1, e1b, e2, e3, e4, e5, e5b, e6, e7.
+  Colores y medidas: los de src/theme/tokens.ts.
+-->
+<style>
+@font-face{font-family:Anton;src:url(../rediseno/fuentes/Anton_400Regular.ttf)}
+@font-face{font-family:Inter;font-weight:400;src:url(../../node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf)}
+@font-face{font-family:Inter;font-weight:500;src:url(../../node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf)}
+@font-face{font-family:Inter;font-weight:600;src:url(../../node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf)}
+@font-face{font-family:Inter;font-weight:700;src:url(../../node_modules/@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf)}
+
+:root{
+  --rosa:#FF3EA5; --azul:#1D2B8F; --amarillo:#FFD400; --rojo:#E5341F; --turquesa:#00B3A6;
+  --violeta:#6B1E87; --tinta:#111111; --papel:#F4F1EA;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2A2A30;font-family:Inter,system-ui,sans-serif;padding:40px;-webkit-font-smoothing:antialiased}
+body.suelto{padding:0;background:transparent}
+.fila-modo{display:flex;gap:40px;flex-wrap:wrap;align-items:flex-start;margin-bottom:56px}
+.titulo-modo{font:700 13px/1 Inter;letter-spacing:1.3px;text-transform:uppercase;color:#C9C5BC;margin-bottom:18px}
+
+/* ── Tema (src/theme/tokens.ts) ───────────────────────────────────── */
+.movil{
+  --fondo:#0B0B0D; --sup:#17171B; --sup2:#26262D; --linea:#2B2B32;
+  --texto:#F4F1EA; --suave:#A9A49B; --tenue:#8F8A82;
+  --acento:#FFD400; --sobreAcento:#111111; --rotulo:#FFD400;
+  --vivo:#FF3EA5; --error:#FF8A7A; --gratis:#00B3A6;
+  width:390px;height:844px;position:relative;overflow:hidden;background:var(--fondo);color:var(--texto);
+  border-radius:44px;flex:none;
+}
+.movil.claro{
+  --fondo:#F4F1EA; --sup:#FFFFFF; --sup2:#E9E5DB; --linea:#DCD7CB;
+  --texto:#111111; --suave:#57524B; --tenue:#6A655E;
+  --acento:#111111; --sobreAcento:#F4F1EA; --rotulo:#1D2B8F;
+  --vivo:#D6157E; --error:#B3261E; --gratis:#00B3A6;
+}
+body.suelto .movil{border-radius:0}
+.pagina{position:absolute;left:0;right:0;top:0}
+
+/* ── Piezas de la app ─────────────────────────────────────────────── */
+.estado{height:54px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 10px;font-weight:600;font-size:16px}
+.estado .der{display:flex;gap:6px;align-items:center}
+.pila{width:25px;height:12px;border:1.5px solid currentColor;border-radius:4px;position:relative;opacity:.9}
+.pila::before{content:"";position:absolute;inset:1.5px;right:6px;background:currentColor;border-radius:1.5px}
+.barras{display:flex;gap:2px;align-items:flex-end}.barras i{width:3px;background:currentColor;border-radius:1px}
+.display{font-family:Anton;text-transform:uppercase;font-weight:400;letter-spacing:.2px}
+.rotulo{font-size:12px;line-height:16px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase;color:var(--rotulo)}
+svg.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.redondo{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--sup);color:var(--texto);flex:none}
+.chip{height:44px;padding:0 18px;border-radius:22px;display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;background:var(--sup);color:var(--texto);white-space:nowrap;flex:none}
+.chip.on{background:var(--texto);color:var(--fondo)}
+.chip small{font-size:13px;font-weight:700;opacity:.7}
+.pastilla{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:14px;font-size:13px;font-weight:700;background:var(--texto);color:var(--fondo);white-space:nowrap}
+.pastilla.linea{background:transparent;color:var(--texto);box-shadow:inset 0 0 0 1.5px var(--suave)}
+.pastilla.gratis{background:var(--gratis);color:#111}
+.boton{height:56px;border-radius:28px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:700;background:var(--acento);color:var(--sobreAcento);padding:0 24px;white-space:nowrap}
+.boton.sup{background:var(--sup2);color:var(--texto)}
+.boton.linea{background:transparent;color:var(--texto);box-shadow:inset 0 0 0 1.5px var(--tenue)}
+.boton.tinta{background:#111;color:#F4F1EA}
+.boton.peq{height:44px;font-size:15px;padding:0 18px}
+.boton.ancho{width:100%}
+/* EtiquetaEstado: punto + texto en una pastilla de superficie2 */
+.etiqueta{display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 12px;border-radius:14px;background:var(--sup2);font-size:13px;font-weight:700;white-space:nowrap}
+.etiqueta::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.etiqueta.bien{--c:var(--gratis)}.etiqueta.espera{--c:var(--rotulo)}.etiqueta.mal{--c:var(--error)}.etiqueta.neutro{--c:var(--tenue)}
+.vivo{display:inline-flex;align-items:center;gap:7px}
+.vivo::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--vivo);box-shadow:0 0 0 4px color-mix(in srgb,var(--vivo) 28%,transparent)}
+
+/* ── Cartel generado (igual que prototipos/rediseno) ──────────────── */
+.cartel{position:relative;overflow:hidden;border-radius:8px;background:var(--pf);color:var(--pg);isolation:isolate;flex:none}
+.cartel .trama{position:absolute;inset:0;background-image:radial-gradient(circle at center,rgba(0,0,0,.34) 0 1.7px,transparent 1.9px);background-size:9px 9px;z-index:1;pointer-events:none}
+.cartel .trama.a{-webkit-mask-image:linear-gradient(200deg,#000 0%,transparent 55%);mask-image:linear-gradient(200deg,#000 0%,transparent 55%)}
+.cartel .trama.b{-webkit-mask-image:radial-gradient(circle at 20% 100%,#000 0%,transparent 62%);mask-image:radial-gradient(circle at 20% 100%,#000 0%,transparent 62%)}
+.cartel.cinta .filas{position:absolute;left:-30%;top:-18%;width:160%;transform:rotate(-9deg);z-index:2;font-family:Anton;text-transform:uppercase;line-height:.93;white-space:nowrap}
+.cartel.cinta .fila{display:block}
+.cartel.cinta .fila:nth-child(even){color:transparent;-webkit-text-stroke:calc(var(--u)*.022) var(--pt)}
+.cartel.cinta .fila:nth-child(4n+1){color:var(--pt)}
+.cartel.inicial .disco{position:absolute;width:74%;aspect-ratio:1;border-radius:50%;background:var(--pg);right:-16%;top:-10%;z-index:0}
+.cartel.inicial .letra{position:absolute;left:-4%;bottom:-27%;font-family:Anton;line-height:1;color:var(--pt);z-index:2;text-transform:uppercase}
+.cartel.inicial .eco{position:absolute;left:1.5%;bottom:-27%;font-family:Anton;line-height:1;color:transparent;-webkit-text-stroke:calc(var(--u)*.012) var(--pt);z-index:1;text-transform:uppercase;transform:translate(7%,-5%)}
+.cartel.serie{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;background:#111}
+.cartel.serie .celda{position:relative;overflow:hidden;background:var(--cf)}
+.cartel.serie .celda span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:Anton;line-height:1;color:var(--cg);text-transform:uppercase}
+.cartel.serie .celda::after{content:"";position:absolute;inset:0;background-image:radial-gradient(circle,rgba(0,0,0,.3) 0 1.5px,transparent 1.7px);background-size:8px 8px;-webkit-mask-image:linear-gradient(135deg,transparent 45%,#000 100%);mask-image:linear-gradient(135deg,transparent 45%,#000 100%)}
+.cartel.foto{background:#07060C}
+.cartel.foto i{position:absolute;border-radius:50%;filter:blur(calc(var(--u)*.05));mix-blend-mode:screen}
+.cartel.foto .gente{position:absolute;left:0;right:0;bottom:0;height:34%;z-index:2;background:
+  radial-gradient(ellipse 9% 60% at 8% 100%,#050409 98%,transparent),radial-gradient(ellipse 8% 74% at 21% 100%,#050409 98%,transparent),
+  radial-gradient(ellipse 10% 58% at 35% 100%,#050409 98%,transparent),radial-gradient(ellipse 8% 82% at 49% 100%,#050409 98%,transparent),
+  radial-gradient(ellipse 9% 64% at 62% 100%,#050409 98%,transparent),radial-gradient(ellipse 9% 78% at 76% 100%,#050409 98%,transparent),
+  radial-gradient(ellipse 10% 60% at 91% 100%,#050409 98%,transparent)}
+
+/* ── Panel ────────────────────────────────────────────────────────── */
+.barraSup{display:flex;align-items:center;justify-content:space-between;padding:4px 16px 0}
+.barraSup b{flex:1;font-size:17px;font-weight:700;padding-left:12px}
+.cab{padding:14px 16px 0}
+.cab h1{font-size:40px;line-height:44px;margin-top:6px;display:flex;align-items:center;gap:10px}
+.tilde{width:26px;height:26px;border-radius:50%;background:var(--gratis);color:#111;display:grid;place-items:center;flex:none;transform:translateY(-2px)}
+.tilde svg.ico{width:17px;height:17px;stroke-width:3}
+.locales{display:flex;gap:8px;padding:14px 16px 0;overflow:hidden}
+.cuerpo{padding:0 16px}
+.hueco16{height:16px}.hueco24{height:24px}
+
+/* Próximo plan (arriba del todo) */
+.proximo{margin:18px 16px 0;border-radius:18px;background:var(--sup);padding:14px}
+.proximo .arriba{display:flex;gap:14px}
+.proximo .txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.proximo h2{font-size:28px;line-height:31px;margin-top:6px}
+.proximo .lugar{font-size:15px;line-height:21px;color:var(--suave);margin-top:4px}
+.proximo .numeros{margin-top:auto;padding-top:8px}
+.proximo .acciones{display:flex;gap:8px;margin-top:14px}
+.proximo .acciones .boton{flex:1}
+.numeros{font-size:15px;line-height:21px;font-weight:600}
+.numeros .pocos{font-weight:500;color:var(--suave)}
+
+/* Aviso del finde: amarillo con tinta en los dos modos (momento de marca) */
+.aviso{margin:16px 16px 0;border-radius:18px;background:var(--amarillo);color:#111;padding:18px 18px 16px;position:relative;overflow:hidden}
+.aviso h3{font-size:26px;line-height:29px;max-width:270px}
+.aviso p{font-size:15px;line-height:21px;margin-top:6px;font-weight:500;max-width:280px}
+.aviso .boton{margin-top:14px;display:inline-flex}
+.aviso .corro{position:absolute;right:-40px;top:-40px;width:120px;height:120px;border-radius:50%;background:var(--rosa)}
+.aviso .corro::after{content:"";position:absolute;inset:0;border-radius:50%;background-image:radial-gradient(circle,rgba(0,0,0,.28) 0 1.6px,transparent 1.8px);background-size:8px 8px;-webkit-mask-image:linear-gradient(200deg,transparent 30%,#000);mask-image:linear-gradient(200deg,transparent 30%,#000)}
+
+.crear{padding:16px 16px 0}
+
+/* Tarjeta grande de estado (solo pendiente, rechazado y suspendido) */
+.tarjetaEstado{margin:18px 16px 0;border-radius:18px;background:var(--sup);padding:16px}
+.tarjetaEstado p{font-size:15px;line-height:21px;color:var(--suave);margin-top:10px}
+
+/* Esta semana */
+.seccion{display:flex;align-items:baseline;justify-content:space-between;padding:32px 16px 12px}
+.seccion h3{font-size:26px;line-height:29px}
+.seccion span{font-size:13px;line-height:18px;color:var(--suave);font-weight:600}
+.cifras{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px}
+.cifra{border-radius:14px;background:var(--sup);padding:14px 14px 12px;min-height:112px;display:flex;flex-direction:column}
+.cifra .que{font-size:13px;line-height:18px;color:var(--suave);font-weight:600}
+.cifra .n{font-family:Anton;font-size:40px;line-height:44px;margin-top:4px}
+.cifra .cambio{font-size:13px;line-height:18px;font-weight:600;margin-top:auto}
+.cifra .pocos{font-size:15px;line-height:21px;color:var(--suave);margin-top:auto;font-weight:500}
+.cifras.cuatro .cifra{min-height:100px}
+.nota{font-size:13px;line-height:18px;color:var(--suave);padding:10px 16px 0}
+
+/* Pestañas Próximos / Anteriores */
+.pestanas{display:flex;gap:8px;padding:28px 16px 6px}
+
+/* Fila de plan del panel */
+.filaPlan{display:flex;gap:14px;padding:14px 0;align-items:center;border-bottom:1px solid var(--linea)}
+.filaPlan:last-child{border-bottom:0}
+.filaPlan .cartel{width:72px;height:72px}
+.filaPlan .txt{flex:1;min-width:0}
+.filaPlan h4{font-size:17px;line-height:22px;font-weight:700;margin-top:3px}
+.filaPlan .meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:7px}
+.filaPlan .numeros{font-size:13px;line-height:18px}
+.filaPlan .redondo{background:var(--sup)}
+.avisoFila{display:flex;gap:6px;align-items:center;font-size:13px;line-height:18px;font-weight:600;color:var(--error);margin-top:7px}
+.avisoFila svg.ico{width:16px;height:16px}
+.grupo{padding:4px 16px 0}
+.grupo .dia{font-family:Anton;text-transform:uppercase;font-size:17px;line-height:19px;color:var(--suave);padding:18px 0 2px;display:flex;align-items:center;gap:12px}
+.grupo .dia::after{content:"";flex:1;height:1px;background:var(--linea)}
+
+/* Qué te funciona mejor */
+.mejor{padding:0 16px}
+.tipo{padding:12px 0;border-bottom:1px solid var(--linea)}
+.tipo:last-child{border-bottom:0}
+.tipo .linea1{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;line-height:21px}
+.tipo .linea1 b{font-weight:700}
+.tipo .linea1 span{color:var(--suave);font-size:13px}
+.tipo .barra{height:10px;border-radius:5px;background:var(--sup2);margin-top:8px;overflow:hidden}
+.tipo .barra i{display:block;height:100%;border-radius:5px;background:var(--texto)}
+.tipo.top .barra i{background:var(--rotulo)}
+
+/* Detalle de un plan en el panel */
+.detalleCab{display:flex;gap:14px;padding:14px 16px 0;align-items:center}
+.detalleCab .cartel{width:96px;height:120px}
+.detalleCab h2{font-size:28px;line-height:31px;margin-top:6px}
+.detalleCab .etiqueta{margin-top:8px}
+.clics{margin:8px 16px 0;border-radius:14px;background:var(--sup);padding:14px;display:flex;align-items:center;gap:12px}
+.clics .que{flex:1;font-size:15px;line-height:21px;font-weight:600}
+.clics .que span{display:block;font-size:13px;line-height:18px;color:var(--suave);font-weight:500}
+.clics .n{font-family:Anton;font-size:32px;line-height:36px}
+.botonesPie{display:flex;gap:8px;padding:20px 16px 0}
+.botonesPie .boton{flex:1}
+
+/* Datos del local */
+.form{padding:8px 16px 0}
+.campo{margin-top:18px}
+.campo label{display:block;font-size:13px;line-height:18px;font-weight:500;color:var(--suave);margin-bottom:8px}
+.caja{min-height:56px;border-radius:14px;background:var(--sup);padding:0 16px;display:flex;align-items:center;gap:10px;font-size:17px}
+.caja.bloqueada{background:transparent;box-shadow:inset 0 0 0 1.5px var(--linea);color:var(--suave)}
+.caja.bloqueada svg.ico{margin-left:auto;width:20px;height:20px;color:var(--tenue)}
+.caja .pre{color:var(--tenue)}
+.ayuda{font-size:13px;line-height:18px;color:var(--suave);margin-top:8px}
+.explica{margin-top:14px;border-radius:14px;background:var(--sup);padding:14px;font-size:15px;line-height:21px;color:var(--suave)}
+.explica b{color:var(--texto);font-weight:600}
+.barraGuardar{position:absolute;left:0;right:0;bottom:0;padding:14px 16px 34px;background:color-mix(in srgb,var(--fondo) 94%,transparent);backdrop-filter:blur(16px);border-top:1px solid var(--linea)}
+
+/* Ficha del plan (pública) */
+.portada .cartel{border-radius:0;width:390px;height:440px}
+.portada .botones{position:absolute;left:16px;right:16px;top:56px;display:flex;gap:10px;z-index:8}
+.portada .botones .hueco{flex:1}
+.redondo.cristal{background:rgba(11,11,13,.55);color:#F4F1EA;backdrop-filter:blur(12px)}
+.fCuerpo{padding:22px 16px 0}
+.fCuerpo h1{font-size:50px;line-height:55px;margin-top:12px}
+.datos{margin-top:18px;border-top:1px solid var(--linea)}
+.dato{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--linea)}
+.dato .redondo{background:var(--sup)}
+.dato div b{display:block;font-size:17px;font-weight:700}
+.dato div span{display:block;font-size:15px;color:var(--suave);margin-top:2px}
+.dato .flecha{margin-left:auto;color:var(--tenue)}
+.bloque{padding:34px 16px 0}
+.bloque h3{font-size:26px;line-height:29px;margin-bottom:14px}
+.entradilla{font-size:19px;line-height:27px;font-weight:600}
+.parrafo{font-size:15px;line-height:21px;color:var(--suave);margin-top:10px}
+.mapa{height:150px;border-radius:14px;position:relative;overflow:hidden;background:var(--sup)}
+.mapa svg{position:absolute;inset:0;width:100%;height:100%}
+.mapa .pin{position:absolute;left:50%;top:46%;width:22px;height:22px;border-radius:50%;background:var(--amarillo);box-shadow:0 0 0 5px rgba(255,212,0,.25),0 0 0 2px #111 inset;transform:translate(-50%,-50%)}
+.sitio{display:flex;align-items:center;gap:12px;margin-top:14px}
+.sitio b{font-size:17px}.sitio span{display:block;font-size:15px;color:var(--suave);margin-top:2px}
+.sitio .boton{margin-left:auto}
+.insta{display:flex;align-items:center;gap:14px;margin-top:14px;padding:12px 0;border-top:1px solid var(--linea);border-bottom:1px solid var(--linea)}
+.insta .redondo{background:var(--sup)}
+.insta b{display:block;font-size:17px;font-weight:700}
+.insta span{display:block;font-size:15px;color:var(--suave);margin-top:2px}
+.insta .flecha{margin-left:auto;color:var(--tenue)}
+.fija{position:absolute;left:0;right:0;top:0;height:104px;padding:54px 8px 0;display:flex;align-items:center;gap:2px;background:color-mix(in srgb,var(--fondo) 94%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid var(--linea);z-index:9}
+.fija b{flex:1;font-size:16px;font-weight:700;padding-left:4px}
+.fija .redondo{background:transparent}
+
+/* Pie con notas, fuera del móvil */
+.col-movil{display:flex;flex-direction:column;width:390px}
+.pie{color:#C9C5BC;font-size:14px;line-height:20px;margin-top:14px}
+.pie b{display:block;color:#F4F1EA;font-size:15px;margin-bottom:6px}
+.pie li{margin:0 0 4px 18px}
+</style>
+</head>
+<body>
+<script>
+const P = new URLSearchParams(location.search);
+const MODO = P.get('modo');
+const SOLO = P.get('solo');
+if (SOLO) document.body.classList.add('suelto');
+
+// ── Textos (es) ───────────────────────────────────────────────────────
+// Los que pasen a la app van a src/i18n/es.ts, en.ts e it.ts.
+const T = {
+  miLocal: 'Mi local',
+  verificado: 'Local verificado',
+  datosDelLocal: 'Datos del local',
+  volver: 'Volver',
+  estaNoche: 'Esta noche',
+  manana: 'Mañana',
+  editar: 'Editar',
+  compartir: 'Compartir',
+  crear: 'Crear plan',
+  duplicar: 'Duplicar plan',
+  estaSemana: 'Esta semana',
+  frenteAnterior: 'frente a la anterior',
+  visitas: 'Visitas',
+  guardados: 'Guardados',
+  comoLlegar: '«Cómo llegar»',
+  compartidos: 'Compartidos',
+  pocos: 'Aún hay pocos datos',
+  notaUmbral: 'Enseñamos las cifras a partir de 10. Con menos, un número suelto despista más que ayuda.',
+  proximos: 'Próximos',
+  anteriores: 'Anteriores',
+  fechaPasada: 'La fecha ya ha pasado. Cámbiala para publicarlo.',
+  avisoTitulo: 'Nada publicado este finde',
+  avisoTexto: 'Publica algo y tu local sale en «Este finde», que es lo que más se mira.',
+  avisoBoton: 'Crear plan para el finde',
+  pendienteTexto: 'Lo estamos revisando. Cuando esté aprobado podrás publicar tus planes. Mientras, puedes dejarlos preparados.',
+  mejorTitulo: 'Qué te funciona mejor',
+  mejorNota: 'Visitas de media por plan, con los planes terminados de los últimos 3 meses.',
+  orientativas: 'Son cifras orientativas: contamos una vez por sesión y no sabemos quién es cada persona. No cuentan tus visitas ni las de tu equipo.',
+  clics: 'Clics en «Pillar entrada»',
+  clicsNota: 'Como mucho uno por persona y hora',
+  fijos: 'El nombre y la dirección de un local verificado solo los cambia el equipo de Rotllo, para que nadie se haga pasar por tu local.',
+  fijosComo: 'Para cambiarlos, escríbenos a hola@rotllo.app desde el email de contacto del local.',
+  verMapa: 'Ver en el mapa',
+  guardar: 'Guardar cambios',
+};
+
+// ── Carteles (mismas parejas que el rediseño y que src/theme/tokens.ts) ──
+const PAREJAS = {
+  fiesta:   { f: 'var(--rosa)',     g: 'var(--amarillo)', t: 'var(--azul)' },
+  directo:  { f: 'var(--amarillo)', g: 'var(--rojo)',     t: '#111' },
+  tardeo:   { f: 'var(--turquesa)', g: 'var(--amarillo)', t: 'var(--violeta)' },
+  cultura:  { f: 'var(--violeta)',  g: 'var(--rosa)',     t: 'var(--amarillo)' },
+  social:   { f: '#F4F1EA',         g: 'var(--rosa)',     t: 'var(--azul)' },
+  talleres: { f: 'var(--rojo)',     g: 'var(--amarillo)', t: '#F4F1EA' },
+};
+const SERIE = [
+  { f: 'var(--rosa)', g: 'var(--azul)' }, { f: 'var(--amarillo)', g: 'var(--rojo)' },
+  { f: 'var(--turquesa)', g: 'var(--violeta)' }, { f: 'var(--azul)', g: 'var(--amarillo)' },
+];
+function cartel(titulo, cat, tipo, ancho, alto, extra = '') {
+  const c = PAREJAS[cat];
+  const estilo = `--u:${ancho}px;--pf:${c.f};--pg:${c.g};--pt:${c.t};width:${ancho}px;height:${alto}px;${extra}`;
+  const M = titulo.toUpperCase();
+  let dentro = '';
+  if (tipo === 'cinta') {
+    const cuerpo = Math.round(alto / 4.3);
+    const fila = (i) => `<span class="fila" style="margin-left:${-(i * 23) % 60}%">${(M + ' · ').repeat(6)}</span>`;
+    dentro = `<div class="filas" style="font-size:${cuerpo}px">${[0, 1, 2, 3, 4, 5, 6].map(fila).join('')}</div><div class="trama b"></div>`;
+  } else if (tipo === 'inicial') {
+    const cuerpo = Math.round(alto * 1.22);
+    dentro = `<div class="disco"></div><div class="trama a"></div><div class="eco" style="font-size:${cuerpo}px">${M[0]}</div><div class="letra" style="font-size:${cuerpo}px">${M[0]}</div>`;
+  } else if (tipo === 'serie') {
+    const cuerpo = Math.round(Math.min(alto * 0.46, ancho * 0.56));
+    dentro = SERIE.map((s) => `<div class="celda" style="--cf:${s.f};--cg:${s.g}"><span style="font-size:${cuerpo}px">${M[0]}</span></div>`).join('');
+  } else {
+    const luces = [[18, 22, 46, '#FF3EA5', .9], [70, 16, 40, '#3B5BFF', .85], [48, 40, 30, '#FFD400', .5], [84, 46, 34, '#FF3EA5', .7], [10, 54, 30, '#22D3C5', .55], [38, 12, 18, '#FFFFFF', .7]];
+    dentro = luces.map(([x, y, d, col, o]) => `<i style="left:${x - d / 2}%;top:${y - d / 2}%;width:${d}%;aspect-ratio:1;background:${col};opacity:${o}"></i>`).join('') + '<div class="gente"></div>';
+  }
+  return `<div class="cartel ${tipo}" style="${estilo}" role="img" aria-label="Cartel de ${titulo}">${dentro}</div>`;
+}
+
+const ICO = {
+  atras: '<path d="M15 5l-7 7 7 7"/>',
+  ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  mas: '<path d="M12 5v14M5 12h14"/>',
+  lapiz: '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',
+  compartir: '<path d="M12 15V4m0 0L8 8m4-4 4 4"/><path d="M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+  copiar: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.5"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>',
+  candado: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+  aviso: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.3v.2"/>',
+  instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".8" fill="currentColor" stroke="none"/>',
+  mapa: '<path d="M9 5 4 7v12l5-2 6 2 5-2V5l-5 2-6-2Z"/><path d="M9 5v12M15 7v12"/>',
+  calendario: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  pin: '<path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.3 12 21 12 21Z"/><circle cx="12" cy="10" r="2.4"/>',
+  corazon: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z"/>',
+  ir: '<path d="m20 4-7.2 16-2.3-6.5L4 11.2 20 4Z"/>',
+  fuera: '<path d="M8 16 16.5 7.5M9.5 7.5h7v7"/>',
+};
+const ico = (n, extra = '') => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${ICO[n]}</svg>`;
+const estado = () => `<div class="estado"><span>18:00</span><span class="der"><span class="barras"><i style="height:5px"></i><i style="height:7px"></i><i style="height:9px"></i><i style="height:11px"></i></span><span class="pila"></span></span></div>`;
+
+// Mínimo para enseñar un número (en la app vivirá en un solo sitio de la base de datos).
+const MINIMO = 10;
+const n = (v, que) => (v >= MINIMO ? `${v.toLocaleString('es-ES')} ${que}` : null);
+// Como mucho dos números por plan. Si ninguno llega al mínimo: «Aún hay pocos datos».
+function numeros(visitas, guardados) {
+  const hay = [n(visitas, 'visitas'), n(guardados, 'guardados')].filter(Boolean);
+  return hay.length ? `<span class="numeros">${hay.join(' · ')}</span>` : `<span class="numeros"><span class="pocos">${T.pocos}</span></span>`;
+}
+
+// ── Piezas del panel ──────────────────────────────────────────────────
+const barraSup = (titulo = '', ajustes = true) => `<div class="barraSup"><span class="redondo" aria-label="${T.volver}">${ico('atras')}</span>${titulo ? `<b>${titulo}</b>` : '<span style="flex:1"></span>'}${ajustes ? `<span class="redondo" aria-label="${T.datosDelLocal}">${ico('ajustes')}</span>` : ''}</div>`;
+const cabecera = (nombre, verificado) => `<header class="cab"><div class="rotulo">${T.miLocal}</div><h1 class="display">${nombre}${verificado ? `<span class="tilde" role="img" aria-label="${T.verificado}">${ico('check')}</span>` : ''}</h1></header>`;
+const selectorLocales = (lista, on) => `<div class="locales" role="tablist">${lista.map((l, i) => `<span class="chip ${i === on ? 'on' : ''}" role="tab">${l}</span>`).join('')}</div>`;
+
+function proximo({ rotulo, titulo, cat, tipo, lugar, visitas, guardados }) {
+  return `<section class="proximo"><div class="arriba">${cartel(titulo, cat, tipo, 104, 130)}
+    <div class="txt"><div class="rotulo vivo">${rotulo}</div><h2 class="display">${titulo}</h2><p class="lugar">${lugar}</p><div class="numeros">${numeros(visitas, guardados)}</div></div></div>
+    <div class="acciones"><span class="boton sup peq">${ico('lapiz')}${T.editar}</span><span class="boton sup peq">${ico('compartir')}${T.compartir}</span></div></section>`;
+}
+const crear = (texto = T.crear) => `<div class="crear"><span class="boton ancho">${ico('mas')}${texto}</span></div>`;
+const aviso = () => `<section class="aviso"><div class="corro"></div><h3 class="display">${T.avisoTitulo}</h3><p>${T.avisoTexto}</p><span class="boton tinta peq">${ico('mas')}${T.avisoBoton}</span></section>`;
+
+function semana({ visitas, guardados, dv, dg }) {
+  const cifra = (que, v, d) => `<div class="cifra"><span class="que">${que}</span>${v >= MINIMO
+    ? `<span class="n">${v}</span>${d == null ? '' : `<span class="cambio">${d >= 0 ? '↑' : '↓'} ${Math.abs(d)} % ${T.frenteAnterior}</span>`}`
+    : `<span class="pocos">${T.pocos}</span>`}</div>`;
+  return `<div class="seccion"><h3 class="display">${T.estaSemana}</h3><span>Lun 11 – hoy</span></div>
+    <div class="cifras">${cifra(T.visitas, visitas, dv)}${cifra(T.guardados, guardados, dg)}</div>`;
+}
+const pestanas = (on, cuantos) => `<div class="pestanas" role="tablist"><span class="chip ${on === 0 ? 'on' : ''}" role="tab">${T.proximos}${cuantos[0] != null ? ` <small>${cuantos[0]}</small>` : ''}</span><span class="chip ${on === 1 ? 'on' : ''}" role="tab">${T.anteriores}</span></div>`;
+
+const SITUACION = { publicado: ['Publicado', 'bien'], borrador: ['Borrador', 'espera'], cancelado: ['Cancelado', 'mal'], terminado: ['Terminado', 'neutro'] };
+function fila({ cuando, titulo, cat, tipo, sit, visitas, guardados, repite, pasada }) {
+  const [txt, tono] = SITUACION[sit];
+  const cifras = sit === 'borrador' ? '' : numeros(visitas, guardados);
+  return `<article class="filaPlan">${cartel(titulo, cat, tipo, 72, 72)}
+    <div class="txt"><div class="rotulo">${cuando}</div><h4>${titulo}</h4>
+      <div class="meta"><span class="etiqueta ${tono}">${txt}</span>${repite ? '<span class="pastilla linea">Se repite</span>' : ''}${cifras}</div>
+      ${pasada ? `<div class="avisoFila">${ico('aviso')}${T.fechaPasada}</div>` : ''}</div>
+    <span class="redondo" aria-label="${T.duplicar}">${ico('copiar')}</span></article>`;
+}
+const grupo = (dia, filas) => `<div class="grupo">${dia ? `<div class="dia">${dia}</div>` : ''}${filas.map(fila).join('')}</div>`;
+
+// ── Datos de ejemplo ──────────────────────────────────────────────────
+const ACUSTICO = { titulo: 'Acústico en la placeta', cat: 'directo', tipo: 'inicial' };
+const QUIZ = { titulo: 'Quiz de música', cat: 'social', tipo: 'cinta' };
+const VERMUT = { titulo: 'Vermut y vinilos', cat: 'tardeo', tipo: 'inicial' };
+const TAPAS = { titulo: 'Noche de tapas', cat: 'social', tipo: 'inicial' };
+const CATA = { titulo: 'Cata de vermuts', cat: 'talleres', tipo: 'cinta' };
+
+const PROXIMOS_PLACETA = [
+  ['Por arreglar', [
+    { ...TAPAS, cuando: 'Mié 13 · 21:00', sit: 'borrador', pasada: true },
+  ]],
+  ['Este finde', [
+    { ...QUIZ, cuando: 'Vie 15 · 20:00', sit: 'publicado', visitas: 98, guardados: 14 },
+    { ...VERMUT, cuando: 'Sáb 16 · 13:00', sit: 'publicado', visitas: 61, guardados: 9, repite: true },
+  ]],
+  ['Más adelante', [
+    { ...ACUSTICO, tipo: 'serie', cuando: 'Jue 21 · 22:00', sit: 'publicado', visitas: 7, guardados: 2, repite: true },
+    { ...CATA, cuando: 'Sáb 23 · 18:00', sit: 'borrador' },
+  ]],
+];
+
+// ── Pantallas ─────────────────────────────────────────────────────────
+function e1(y = 0) {
+  return `<div class="pagina" style="transform:translateY(${-y}px)">${estado()}${barraSup()}${cabecera('Bar La Placeta', true)}
+    ${proximo({ rotulo: `${T.estaNoche} · 22:00`, ...ACUSTICO, lugar: 'Gratis · se repite cada jueves', visitas: 146, guardados: 23 })}
+    ${crear()}
+    ${semana({ visitas: 412, guardados: 57, dv: 18, dg: -6 })}
+    ${pestanas(0, [5])}
+    ${PROXIMOS_PLACETA.map(([d, f]) => grupo(d, f)).join('')}
+    <div style="height:60px"></div></div>`;
+}
+
+function e2() {
+  return `<div class="pagina">${estado()}${barraSup()}${selectorLocales(['Bar La Placeta', 'Café Malva-rosa'], 1)}${cabecera('Café Malva-rosa', true)}
+    ${proximo({ rotulo: 'Martes 19 · 20:30', titulo: 'Intercambio de idiomas', cat: 'social', tipo: 'inicial', lugar: 'Gratis · se repite cada martes', visitas: 34, guardados: 6 })}
+    ${aviso()}
+    ${crear()}
+    ${semana({ visitas: 88, guardados: 6, dv: -14, dg: null })}
+    ${pestanas(0, [2])}</div>`;
+}
+
+function e3() {
+  return `<div class="pagina">${estado()}${barraSup()}${cabecera('Sala Kombu', true)}
+    ${proximo({ rotulo: `${T.manana} · 23:00`, titulo: 'Techno en la Kombu', cat: 'fiesta', tipo: 'foto', lugar: 'Desde 10 € · +21', visitas: 7, guardados: 1 })}
+    ${crear()}
+    ${semana({ visitas: 7, guardados: 1, dv: null, dg: null })}
+    <p class="nota">${T.notaUmbral}</p>
+    ${pestanas(0, [2])}
+    ${grupo('', [
+      { titulo: 'Techno en la Kombu', cat: 'fiesta', tipo: 'foto', cuando: 'Vie 15 · 23:00', sit: 'publicado', visitas: 7, guardados: 1 },
+      { titulo: 'Sesión de vinilo', cat: 'fiesta', tipo: 'cinta', cuando: 'Sáb 23 · 23:30', sit: 'borrador' },
+    ])}</div>`;
+}
+
+function e4() {
+  return `<div class="pagina">${estado()}${barraSup()}${cabecera('La Tramoia', false)}
+    <section class="tarjetaEstado"><span class="etiqueta espera">En revisión</span><p>${T.pendienteTexto}</p></section>
+    ${crear()}
+    ${pestanas(0, [1])}
+    ${grupo('', [{ titulo: 'Micro abierto', cat: 'cultura', tipo: 'cinta', cuando: 'Vie 22 · 21:30', sit: 'borrador' }])}</div>`;
+}
+
+function e5(y = 0) {
+  const tipos = [['Tardeo', 4, 176, true], ['Social', 3, 118], ['Directo', 3, 92]];
+  const max = 176;
+  return `<div class="pagina" style="transform:translateY(${-y}px)">${estado()}${barraSup()}${cabecera('Bar La Placeta', true)}
+    ${proximo({ rotulo: `${T.estaNoche} · 22:00`, ...ACUSTICO, lugar: 'Gratis · se repite cada jueves', visitas: 146, guardados: 23 })}
+    ${crear()}
+    ${pestanas(1, [5])}
+    ${grupo('', [
+      { ...VERMUT, cuando: 'Sáb 9 · 13:00', sit: 'terminado', visitas: 212, guardados: 38, repite: true },
+      { ...QUIZ, cuando: 'Vie 8 · 20:00', sit: 'terminado', visitas: 131, guardados: 19 },
+      { ...ACUSTICO, cuando: 'Jue 7 · 22:00', sit: 'cancelado', visitas: 64, guardados: 8 },
+      { ...VERMUT, cuando: 'Sáb 2 · 13:00', sit: 'terminado', visitas: 188, guardados: 30, repite: true },
+    ])}
+    <div class="seccion"><h3 class="display">${T.mejorTitulo}</h3></div>
+    <div class="mejor">${tipos.map(([t, planes, media, top]) => `<div class="tipo ${top ? 'top' : ''}"><div class="linea1"><b>${t}</b><span>${media} visitas de media · ${planes} planes</span></div><div class="barra"><i style="width:${Math.round((media / max) * 100)}%"></i></div></div>`).join('')}</div>
+    <p class="nota">${T.mejorNota}</p>
+    <div style="height:60px"></div></div>`;
+}
+
+// Detalle de un plan terminado, al abrirlo desde el panel (arriba de /local/plan/[id]).
+function e5b() {
+  const cifra = (que, v) => `<div class="cifra"><span class="que">${que}</span>${v >= MINIMO ? `<span class="n">${v}</span>` : `<span class="pocos">${T.pocos}</span>`}</div>`;
+  return `<div class="pagina">${estado()}${barraSup('Cómo fue', false)}
+    <div class="detalleCab">${cartel(QUIZ.titulo, QUIZ.cat, QUIZ.tipo, 96, 120)}<div><div class="rotulo">Vie 8 ene · 20:00</div><h2 class="display">${QUIZ.titulo}</h2><span class="etiqueta neutro">Terminado</span></div></div>
+    <div class="seccion" style="padding-top:24px"><h3 class="display">Números</h3></div>
+    <div class="cifras cuatro">${cifra('Visitas a la ficha', 131)}${cifra(T.guardados, 19)}${cifra(T.comoLlegar, 14)}${cifra(T.compartidos, 6)}</div>
+    <div class="clics"><div class="que">${T.clics}<span>${T.clicsNota}</span></div><span class="n">22</span></div>
+    <p class="nota">${T.orientativas}</p>
+    <div class="botonesPie"><span class="boton">${ico('copiar')}Duplicar</span><span class="boton linea">Ver ficha</span></div></div>`;
+}
+
+function e6() {
+  return `<div class="pagina">${estado()}${barraSup(T.datosDelLocal, false)}
+    <div class="form">
+      <div class="campo"><label>Nombre del local</label><div class="caja bloqueada">Bar La Placeta${ico('candado', 'aria-label="No se puede editar"')}</div></div>
+      <div class="campo"><label>Dirección</label><div class="caja bloqueada">Calle de Cavallers 22${ico('candado')}</div></div>
+      <div class="explica">${T.fijos} <b>${T.fijosComo}</b></div>
+      <div style="margin-top:12px"><span class="boton sup peq" style="display:inline-flex">${ico('mapa')}${T.verMapa}</span></div>
+      <div class="campo"><label>Barrio</label><div class="caja">el Carmen</div></div>
+      <div class="campo"><label>Instagram (opcional)</label><div class="caja"><span class="pre">@</span>laplaceta.bar</div><p class="ayuda">Sale en la ficha de tus planes.</p></div>
+      <div class="campo"><label>Email de contacto</label><div class="caja">hola@laplaceta.es</div><p class="ayuda">Solo lo ve el equipo de Rotllo.</p></div>
+    </div>
+    <div class="barraGuardar"><span class="boton ancho">${T.guardar}</span></div></div>`;
+}
+
+function e7(y = 640) {
+  return `<div class="pagina" style="transform:translateY(${-y}px)">
+    <div class="portada">${cartel(ACUSTICO.titulo, ACUSTICO.cat, ACUSTICO.tipo, 390, 440, 'border-radius:0')}</div>
+    <div class="fCuerpo"><div style="display:flex;align-items:center;gap:12px"><span class="pastilla linea">Música en directo</span><span class="rotulo vivo">Empieza en 4 h</span></div>
+      <h1 class="display">${ACUSTICO.titulo}</h1>
+      <div class="datos">
+        <div class="dato"><span class="redondo">${ico('calendario')}</span><div><b>Hoy, 22:00</b><span>Jueves 14 de enero · hasta las 00:30</span></div></div>
+        <div class="dato"><span class="redondo">${ico('pin')}</span><div><b>Bar La Placeta</b><span>Calle de Cavallers 22 · el Carmen</span></div></div>
+      </div></div>
+    <div class="bloque"><h3 class="display">De qué va</h3><p class="entradilla">Guitarra, voz y la placeta llena.</p><p class="parrafo">Cada jueves, un grupo de aquí toca en acústico. Entrada libre: pides algo y te quedas.</p></div>
+    <div class="bloque"><h3 class="display">Dónde es</h3>
+      <div class="mapa"><svg viewBox="0 0 358 150" preserveAspectRatio="none"><g stroke="var(--linea)" stroke-width="9" fill="none" stroke-linecap="round"><path d="M-10 40 120 20 370 60M-10 110 150 96 370 130M60-10 90 160M200-10 178 160M300-10 318 160"/></g><g stroke="var(--sup2)" stroke-width="3" fill="none"><path d="M-10 74 370 96M140-10 126 160M250-10 262 160"/></g></svg><span class="pin"></span></div>
+      <div class="sitio"><div><b>Bar La Placeta</b><span>Calle de Cavallers 22, el Carmen</span></div><span class="boton sup peq">${ico('ir')}Cómo llegar</span></div>
+      <a class="insta" aria-label="Abrir el Instagram de Bar La Placeta"><span class="redondo">${ico('instagram')}</span><div><b>@laplaceta.bar</b><span>Instagram del local</span></div>${ico('fuera', 'class="ico flecha"')}</a>
+    </div>
+    <div style="height:120px"></div></div>
+    <div class="fija"><span class="redondo" aria-label="Volver">${ico('atras')}</span><b>${ACUSTICO.titulo}</b><span class="redondo" aria-label="Compartir">${ico('compartir')}</span><span class="redondo" aria-label="Guardar">${ico('corazon')}</span></div>`;
+}
+
+const PANTALLAS = [
+  ['e1', () => e1(0), '1 · Verificado, con plan esta noche', [
+    'El tilde sustituye a la tarjeta de «Verificado». Tiene etiqueta para lectores de pantalla.',
+    'Arriba de todo, el próximo plan publicado, con «Editar» y «Compartir». «Crear plan» se ve sin bajar.',
+    'Dirección, barrio y «Ver en el mapa» se van a «Datos del local» (botón de ajustes).',
+  ]],
+  ['e1b', () => e1(600), '1 · Al bajar: «Próximos»', [
+    'Publicados en curso o futuros y borradores, de lo más cercano a lo más lejano.',
+    'Como mucho dos números por plan. Cada número se enseña desde 10; si no llega ninguno, «Aún hay pocos datos».',
+    'Un borrador con la fecha pasada sigue aquí, el primero y con aviso. El botón de la derecha duplica el plan.',
+  ]],
+  ['e2', () => e2(), '2 · Verificado, sin nada este finde', [
+    'Aviso con botón para crear un plan para el finde (el formulario se abre con el viernes elegido).',
+    'Quien tiene más de un local elige arriba cuál ve.',
+    'La semana enseña solo lo que llega a 10: aquí, las visitas.',
+  ]],
+  ['e3', () => e3(), '3 · Local nuevo, con pocos datos', [
+    'Ningún número llega a 10: se explica una vez, sin porcentajes.',
+    'No sale «Qué te funciona mejor» hasta tener dos tipos con 3 planes terminados cada uno.',
+  ]],
+  ['e4', () => e4(), '4 · Local en revisión', [
+    'Sin tilde. La tarjeta grande de estado queda para «En revisión», «No aprobado» y «Suspendido».',
+    'Se pueden preparar borradores. Sin números ni aviso del finde.',
+  ]],
+  ['e5', () => e5(0), '5 · Pestaña «Anteriores»', [
+    'Terminados y cancelados, del más reciente al más antiguo.',
+  ]],
+  ['e5bajar', () => e5(560), '5 · Al bajar: qué te funciona mejor', [
+    'Por tipo de plan, si hay al menos dos tipos con 3 planes terminados cada uno.',
+  ]],
+  ['e5b', () => e5b(), '5 · Al abrir un plan: todos sus números', [
+    'Cuatro datos y los clics en «Pillar entrada». Por debajo de 10, «Aún hay pocos datos».',
+    'En la app va arriba de la pantalla del plan (/local/plan/[id]).',
+  ]],
+  ['e6', () => e6(), '6 · Datos del local', [
+    'Nombre y dirección se ven con candado: los protege locales_proteger_identidad.',
+    'Se editan barrio, Instagram y email de contacto.',
+  ]],
+  ['e7', () => e7(), '7 · Ficha del plan con el Instagram del local', [
+    'La fila abre el perfil de Instagram. Si el local no tiene, no sale.',
+  ]],
+];
+
+const modos = MODO === 'claro' ? ['claro'] : MODO === 'oscuro' ? [''] : ['', 'claro'];
+for (const modo of modos) {
+  if (!SOLO) document.write(`<div class="titulo-modo">${modo ? 'Modo claro' : 'Modo oscuro'} · los números son de ejemplo</div><div class="fila-modo">`);
+  for (const [id, pinta, pie, notas] of PANTALLAS) {
+    if (SOLO && SOLO !== id) continue;
+    document.write(`<div class="col-movil"><div class="movil ${modo}" id="${id}${modo ? '-claro' : ''}">${pinta()}</div>${SOLO ? '' : `<div class="pie"><b>${pie}</b><ul>${notas.map((x) => `<li>${x}</li>`).join('')}</ul></div>`}</div>`);
+  }
+  if (!SOLO) document.write('</div>');
+}
+</script>
+</body>
+</html>
