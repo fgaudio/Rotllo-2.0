@@ -12,7 +12,7 @@ const config: ExpoConfig = {
   name: 'Rotllo',
   slug: 'rotllo',
   owner: 'rotllo', // cuenta de Expo (EAS Build)
-  version: '0.7.1',
+  version: '0.7.2',
   orientation: 'portrait',
   icon: './assets/images/icon.png', // PROVISIONAL: icono de la plantilla de Expo
   scheme: 'rotllo',
@@ -54,6 +54,19 @@ const config: ExpoConfig = {
     favicon: './assets/images/favicon.png',
   },
   plugins: [
+    [
+      'expo-build-properties',
+      {
+        android: {
+          // react-native-maps trae WorkManager, que guarda sus tareas en una base de datos Room.
+          // Al encoger la APK, R8 quitaba la clase que la crea y la app se cerraba al abrirse (0.7.0).
+          extraProguardRules: [
+            '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
+            '-keep class androidx.work.impl.WorkDatabase_Impl { *; }',
+          ].join('\n'),
+        },
+      },
+    ],
     'expo-router',
     'expo-localization',
     [
