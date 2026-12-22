@@ -11,6 +11,10 @@ export const en: Textos = {
       texto: "Plans didn't load. Check your connection and try again.",
       boton: 'Try again',
     },
+    fallo: {
+      titulo: 'Something went wrong',
+      texto: 'Something went wrong on this screen. Try again and, if it keeps happening, send us a screenshot.\n\n{{mensaje}}',
+    },
   },
   pestanas: {
     planes: 'Plans',
@@ -164,6 +168,7 @@ export const en: Textos = {
   },
   mapa: {
     soloEnApp: 'The map lives in the app. Here are the plans as a list.',
+    sinMapa: 'The map is coming very soon. Meanwhile, here are the plans as a list.',
     verPlan: 'See plan',
   },
   guardados: {

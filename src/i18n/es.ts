@@ -12,6 +12,10 @@ export const es = {
       texto: 'No hemos podido cargar los planes. Revisa tu conexión y prueba otra vez.',
       boton: 'Reintentar',
     },
+    fallo: {
+      titulo: 'Algo ha fallado',
+      texto: 'Algo no ha ido bien en esta pantalla. Prueba otra vez y, si sigue, mándanos una captura.\n\n{{mensaje}}',
+    },
   },
   pestanas: {
     planes: 'Planes',
@@ -165,6 +169,7 @@ export const es = {
   },
   mapa: {
     soloEnApp: 'El mapa está en la app. Aquí tienes los planes en lista.',
+    sinMapa: 'El mapa llega muy pronto. Mientras, aquí tienes los planes en lista.',
     verPlan: 'Ver plan',
   },
   guardados: {

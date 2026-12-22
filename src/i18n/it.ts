@@ -11,6 +11,10 @@ export const it: Textos = {
       texto: 'Non siamo riusciti a caricare gli eventi. Controlla la connessione e riprova.',
       boton: 'Riprova',
     },
+    fallo: {
+      titulo: 'Qualcosa è andato storto',
+      texto: 'Qualcosa non è andato in questa schermata. Riprova e, se continua, mandaci uno screenshot.\n\n{{mensaje}}',
+    },
   },
   pestanas: {
     planes: 'Eventi',
@@ -164,6 +168,7 @@ export const it: Textos = {
   },
   mapa: {
     soloEnApp: 'La mappa è nell’app. Qui trovi gli eventi in lista.',
+    sinMapa: 'La mappa arriva prestissimo. Intanto, qui trovi gli eventi in lista.',
     verPlan: 'Vedi evento',
   },
   guardados: {

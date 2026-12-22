@@ -2,17 +2,34 @@ import '@/i18n';
 
 import { Anton_400Regular } from '@expo-google-fonts/anton';
 import { Inter_400Regular, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
-import { router, Stack } from 'expo-router';
+import { router, Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { BotonRedondo } from '@/components/BotonRedondo';
+import { EstadoVacio } from '@/components/EstadoVacio';
 import { useTema } from '@/theme/useTema';
 
 // La pantalla de inicio se queda puesta hasta que cargan las fuentes (Anton + Inter).
 SplashScreen.preventAutoHideAsync();
+
+// Si una pantalla falla al dibujarse, en vez de cerrarse la app se ve qué ha pasado y «Reintentar».
+// El mensaje del error sirve para que nos lo puedan mandar en una captura.
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const { t } = useTranslation();
+  const { c } = useTema();
+  useEffect(() => {
+    SplashScreen.hideAsync();
+  }, []);
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', backgroundColor: c.fondo }}>
+      <EstadoVacio titulo={t('comun.fallo.titulo')} texto={t('comun.fallo.texto', { mensaje: error.message })} boton={{ titulo: t('comun.error.boton'), onPress: retry }} />
+    </View>
+  );
+}
 
 // Raíz de la app: pestañas, ficha del plan (rotllo.app/p/<id>), búsqueda, entrar, el panel
 // del local, la revisión de locales (equipo de Rotllo) y la jam (invitación rotllo.app/j/<codigo>).
