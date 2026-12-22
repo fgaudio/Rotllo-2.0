@@ -12,7 +12,7 @@ const config: ExpoConfig = {
   name: 'Rotllo',
   slug: 'rotllo',
   owner: 'rotllo', // cuenta de Expo (EAS Build)
-  version: '0.7.0',
+  version: '0.7.1',
   orientation: 'portrait',
   icon: './assets/images/icon.png', // PROVISIONAL: icono de la plantilla de Expo
   scheme: 'rotllo',
@@ -97,6 +97,8 @@ const config: ExpoConfig = {
     ],
   ],
   extra: {
+    // Sin clave de Google Maps, en Android se enseñan los planes en lista en vez del mapa (src/lib/mapaNativo.ts).
+    mapaAndroid: Boolean(process.env.GOOGLE_MAPS_ANDROID_API_KEY),
     eas: { projectId: 'c32ab999-8264-4b09-9b58-bcb17615a827' }, // proyecto @rotllo/rotllo en EAS
   },
   experiments: {
