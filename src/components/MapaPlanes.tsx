@@ -5,11 +5,13 @@ import { StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import type { Plan } from '@/lib/tipos';
+import { hayMapaNativo } from '@/lib/mapaNativo';
 import { alternarCerca, puntoDe, type Ubicacion } from '@/lib/ubicacion';
 import { espacio, pop } from '@/theme/tokens';
 
 import { AvisoUbicacion } from './AvisoUbicacion';
 import { BotonRedondo } from './BotonRedondo';
+import { ListaDelMapa } from './ListaDelMapa';
 
 // Mapa de planes (ADR-004): Apple Maps en iPhone, Google Maps en Android.
 // En la web se usa MapaPlanes.web.tsx (una lista), porque react-native-maps no va en navegador.
@@ -26,6 +28,12 @@ const CENTRO_VALENCIA = {
 const ZOOM_CERCA = 0.03; // unos 3 km de alto: el barrio y los de al lado
 
 export function MapaPlanes({ planes, ubicacion }: { planes: Plan[]; ubicacion: Ubicacion }) {
+  const { t } = useTranslation();
+  if (!hayMapaNativo()) return <ListaDelMapa planes={planes} ubicacion={ubicacion} aviso={t('mapa.sinMapa')} />;
+  return <MapaNativo planes={planes} ubicacion={ubicacion} />;
+}
+
+function MapaNativo({ planes, ubicacion }: { planes: Plan[]; ubicacion: Ubicacion }) {
   const { t } = useTranslation();
   const mapa = useRef<MapView>(null);
   const cerca = puntoDe(ubicacion);
