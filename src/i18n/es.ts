@@ -242,6 +242,8 @@ export const es = {
     chincheta_one: '{{local}}: 1 plan',
     chincheta_other: '{{local}}: {{count}} planes',
     soloEnApp: 'El mapa está en la app. Aquí tienes los planes en lista.',
+    masFechas_one: 'y 1 fecha más',
+    masFechas_other: 'y {{count}} fechas más',
     verPlan: 'Ver plan',
   },
   guardados: {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 
-import { agruparPorSitio, estiloDelMapa } from './estiloMapa';
+import { agruparPorSitio, estiloDelMapa, pasesDelSitio } from './estiloMapa';
 import type { Plan } from './tipos';
 
 const plan = (id: string, lat: number, lng: number) => ({ id, lat, lng }) as Plan;
@@ -20,5 +20,16 @@ describe('agruparPorSitio', () => {
   });
   test('un plan sin punto válido no sale en el mapa', () => {
     expect(agruparPorSitio([plan('a', Number.NaN, -0.37)])).toHaveLength(0);
+  });
+});
+
+describe('pasesDelSitio', () => {
+  const conTitulo = (id: string, titulo: string) => ({ id, titulo }) as Plan;
+  test('un plan semanal sale una vez, con el próximo pase y las fechas que le quedan', () => {
+    const pases = pasesDelSitio([conTitulo('a', 'Vermut y vinilos'), conTitulo('b', 'Catan'), conTitulo('c', 'vermut y vinilos '), conTitulo('d', 'Vermut y vinilos')]);
+    expect(pases.map((x) => [x.plan.id, x.mas])).toEqual([
+      ['a', 2],
+      ['b', 0],
+    ]);
   });
 });

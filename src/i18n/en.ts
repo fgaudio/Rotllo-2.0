@@ -241,6 +241,8 @@ export const en: Textos = {
     chincheta_one: '{{local}}: 1 plan',
     chincheta_other: '{{local}}: {{count}} plans',
     soloEnApp: 'The map lives in the app. Here are the plans as a list.',
+    masFechas_one: 'and 1 more date',
+    masFechas_other: 'and {{count}} more dates',
     verPlan: 'See plan',
   },
   guardados: {

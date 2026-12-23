@@ -24,3 +24,18 @@ export function agruparPorSitio(planes: Plan[]): Sitio[] {
   }
   return [...sitios.values()];
 }
+
+// En la tarjeta del sitio, un plan que se repite (el mismo título, otro día) sale una sola vez:
+// el próximo pase y cuántas fechas más tiene. Los planes ya llegan ordenados por fecha.
+export type Pase = { plan: Plan; mas: number };
+
+export function pasesDelSitio(planes: Plan[]): Pase[] {
+  const pases = new Map<string, Pase>();
+  for (const plan of planes) {
+    const clave = plan.titulo.trim().toLocaleLowerCase('es');
+    const pase = pases.get(clave);
+    if (pase) pase.mas += 1;
+    else pases.set(clave, { plan, mas: 0 });
+  }
+  return [...pases.values()];
+}

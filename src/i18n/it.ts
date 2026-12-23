@@ -241,6 +241,8 @@ export const it: Textos = {
     chincheta_one: '{{local}}: 1 evento',
     chincheta_other: '{{local}}: {{count}} eventi',
     soloEnApp: 'La mappa è nell’app. Qui trovi gli eventi in lista.',
+    masFechas_one: 'e 1 altra data',
+    masFechas_other: 'e altre {{count}} date',
     verPlan: 'Vedi evento',
   },
   guardados: {

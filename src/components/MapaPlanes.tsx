@@ -2,12 +2,12 @@ import { Camera, GeoJSONSource, Layer, Map, UserLocation, type CameraRef, type P
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, View, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, type NativeSyntheticEvent } from 'react-native';
 
-import { agruparPorSitio, CENTRO_VALENCIA, estiloDelMapa, ZOOM_BARRIO, ZOOM_CIUDAD, type Sitio } from '@/lib/estiloMapa';
+import { agruparPorSitio, CENTRO_VALENCIA, estiloDelMapa, pasesDelSitio, ZOOM_BARRIO, ZOOM_CIUDAD, type Sitio } from '@/lib/estiloMapa';
 import type { Plan } from '@/lib/tipos';
 import { alternarCerca, puntoDe, type Ubicacion } from '@/lib/ubicacion';
-import { espacio, pop, radio } from '@/theme/tokens';
+import { espacio, fuentes, pop, radio } from '@/theme/tokens';
 import { crearEstilos, useTema } from '@/theme/useTema';
 
 import { AvisoUbicacion } from './AvisoUbicacion';
@@ -103,9 +103,14 @@ function TarjetaSitio({ sitio, desde, alCerrar }: { sitio: Sitio; desde: { lat: 
         <BotonRedondo icono="close" etiqueta={t('comun.cerrar')} variante="plano" onPress={alCerrar} />
       </View>
       <ScrollView style={s.tarjetaLista} contentContainerStyle={s.tarjetaListaDentro}>
-        {sitio.planes.slice(0, 3).map((plan) => (
-          <FilaPlan key={plan.id} plan={plan} conDia desde={desde} />
-        ))}
+        {pasesDelSitio(sitio.planes)
+          .slice(0, 3)
+          .map(({ plan, mas }) => (
+            <View key={plan.id} style={s.pase}>
+              <FilaPlan plan={plan} conDia desde={desde} />
+              {mas > 0 ? <Text style={s.masFechas}>{t('mapa.masFechas', { count: mas })}</Text> : null}
+            </View>
+          ))}
       </ScrollView>
       <Boton
         titulo={t('plan.comoLlegar')}
@@ -135,4 +140,6 @@ const useEstilos = crearEstilos((c) => ({
   tarjetaCerrar: { position: 'absolute', top: espacio[1], right: espacio[1], zIndex: 1 },
   tarjetaLista: { flexGrow: 0 },
   tarjetaListaDentro: { gap: espacio[3], paddingRight: 40 },
+  pase: { gap: espacio[1] },
+  masFechas: { fontFamily: fuentes.media, fontSize: 13, lineHeight: 17, color: c.textoSuave },
 }));
