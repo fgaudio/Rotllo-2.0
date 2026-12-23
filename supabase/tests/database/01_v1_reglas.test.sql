@@ -273,11 +273,11 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prosecdef),
   array['bloquear', 'borrar_mi_cuenta', 'cerrar_votacion', 'crear_jam', 'crear_local', 'crear_votacion', 'desbloquear',
-        'expulsar_de_jam', 'invitar_a_jam', 'mi_enlace_amistad', 'mis_amigos', 'mis_bloqueados', 'mis_invitaciones_jam',
+        'expulsar_de_jam', 'hacer_checkin', 'invitar_a_jam', 'mi_enlace_amistad', 'mis_amigos', 'mis_bloqueados', 'mis_invitaciones_jam',
         'nuevo_enlace_amistad', 'nuevo_enlace_jam', 'pedir_amistad', 'pedir_amistad_por_enlace', 'quitar_amistad',
-        'registrar_clic', 'responder_amistad', 'responder_invitacion_jam', 'salir_de_jam', 'unirse_a_jam',
+        'regenerar_codigo_checkin', 'registrar_clic', 'responder_amistad', 'responder_invitacion_jam', 'salir_de_jam', 'unirse_a_jam',
         'ver_enlace_amistad', 'ver_jam_publica', 'votar'],
-  'En el esquema público solo quedan las funciones que usa la app (las de la jam, en 11_jam; las de amigos, en 12_amigos)');
+  'En el esquema público solo quedan las funciones que usa la app (las de la jam, en 11_jam; las de amigos, en 12_amigos; las del check-in, en 13_checkin)');
 select ok(
   not has_function_privilege('anon', 'public.borrar_mi_cuenta()', 'execute'),
   'Sin cuenta no se puede llamar a borrar_mi_cuenta');
