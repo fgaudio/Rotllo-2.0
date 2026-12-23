@@ -11,6 +11,7 @@ import { Chip } from '@/components/Chip';
 import { EstadoVacio } from '@/components/EstadoVacio';
 import { EtiquetaEstado } from '@/components/EtiquetaEstado';
 import { PlanesDelLocal } from '@/components/PlanesDelLocal';
+import { QrDelLocal } from '@/components/QrDelLocal';
 import { obtenerMisLocales, type EstadoLocal, type Local } from '@/lib/locales';
 import { siguientePaso, useSesion } from '@/lib/sesion';
 import { useCarga } from '@/lib/usePlanes';
@@ -98,6 +99,8 @@ export default function MiLocalScreen() {
         </View>
 
         {local.estado === 'pendiente' || verificado ? <PlanesDelLocal key={local.id} localId={local.id} estado={local.estado} version={version} /> : null}
+
+        {verificado && local.rol !== 'portero' ? <QrDelLocal key={`qr-${local.id}`} localId={local.id} nombre={local.nombre} propietario={local.rol === 'propietario'} /> : null}
       </ScrollView>
     </SafeAreaView>
   );
