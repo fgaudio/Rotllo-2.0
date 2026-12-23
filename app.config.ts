@@ -83,9 +83,11 @@ const config: ExpoConfig = {
       'expo-image-picker',
       {
         // Texto que enseña el iPhone al pedir permiso para ver las fotos. Solo se usa la
-        // galería (para el cartel de un plan): no se pide cámara ni micrófono.
+        // galería (para el cartel de un plan). La cámara NO se quita aquí: con `false`, este
+        // plugin borra el permiso de cámara de Android y el lector de QR del check-in no podría
+        // pedirlo (pasó en la 0.9.0). El texto de la cámara es el mismo que el de expo-camera.
         photosPermission: 'Rotllo usa tus fotos para que elijas el cartel de tu plan.',
-        cameraPermission: false,
+        cameraPermission: 'Rotllo usa la cámara solo para leer el QR del local al hacer check-in. No hace fotos.',
         microphonePermission: false,
       },
     ],
