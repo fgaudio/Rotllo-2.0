@@ -79,6 +79,8 @@ export default function RootLayout() {
         <Stack.Screen name="j/[codigo]" />
         <Stack.Screen name="amigos" />
         <Stack.Screen name="a/[codigo]" />
+        <Stack.Screen name="escanear" />
+        <Stack.Screen name="c/[codigo]" />
       </Stack>
     </>
   );

@@ -55,6 +55,7 @@ export default function PerfilScreen() {
             {paso === 'listo' ? <TuNombre /> : null}
             {paso === 'listo' ? <TuUsuario /> : null}
             {paso === 'listo' ? <TusAmigos /> : null}
+            {paso === 'listo' ? <Checkin /> : null}
             {paso === 'listo' ? <ZonaLocal /> : null}
             <Cuenta email={sesion.email} />
           </>
@@ -257,6 +258,21 @@ function TusAmigos() {
       </Text>
       <Text style={s.tarjetaTexto}>{t('perfil.amigos.texto')}</Text>
       <Boton titulo={t('perfil.amigos.boton')} icono="people-outline" variante="superficie" onPress={() => router.push('/amigos')} />
+    </View>
+  );
+}
+
+// Check-in con QR (docs/checkin.md): escanear el QR de la barra al llegar a un local.
+function Checkin() {
+  const { t } = useTranslation();
+  const s = useEstilos();
+  return (
+    <View style={s.tarjeta}>
+      <Text style={s.tarjetaTitulo} accessibilityRole="header">
+        {t('perfil.checkin.titulo')}
+      </Text>
+      <Text style={s.tarjetaTexto}>{t('perfil.checkin.texto')}</Text>
+      <Boton titulo={t('checkin.abrir')} icono="qr-code-outline" variante="superficie" onPress={() => router.push('/escanear')} />
     </View>
   );
 }

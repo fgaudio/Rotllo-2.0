@@ -101,6 +101,15 @@ const config: ExpoConfig = {
         locationFullAccuracyPermission: false,
       },
     ],
+    [
+      'expo-camera',
+      {
+        // Texto que enseña el iPhone al pedir la cámara. Solo se usa para leer el QR del check-in.
+        cameraPermission: 'Rotllo usa la cámara solo para leer el QR del local al hacer check-in. No hace fotos.',
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
     // Mapa con MapLibre y los mapas de OpenFreeMap: no necesita clave (docs/adr/007-maplibre-y-rutas.md).
     '@maplibre/maplibre-react-native',
   ],

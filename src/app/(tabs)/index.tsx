@@ -112,7 +112,10 @@ export default function FeedScreen() {
           <View>
             <View style={s.cabecera}>
               <Marca />
-              <BotonRedondo icono="search" etiqueta={t('buscar.abrir')} onPress={() => router.push('/buscar')} />
+              <View style={s.botonesCabecera}>
+                <BotonRedondo icono="qr-code-outline" etiqueta={t('checkin.abrir')} onPress={() => router.push('/escanear')} />
+                <BotonRedondo icono="search" etiqueta={t('buscar.abrir')} onPress={() => router.push('/buscar')} />
+              </View>
             </View>
             <View style={s.titular}>
               <Text style={s.fecha}>
@@ -202,6 +205,7 @@ const useEstilos = crearEstilos((c) => ({
   lista: { paddingBottom: espacio[10], width: '100%', maxWidth: 560, alignSelf: 'center' },
   margen: { paddingHorizontal: espacio[4], paddingTop: espacio[4] },
   cabecera: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: espacio[4], paddingTop: espacio[1] + 2 },
+  botonesCabecera: { flexDirection: 'row', gap: espacio[2] },
   titular: { paddingHorizontal: espacio[4], paddingTop: espacio[4] - 2, paddingBottom: espacio[4], gap: espacio[2] },
   fecha: { ...texto.rotulo, color: c.textoSuave },
   pregunta: { ...texto.titular, color: c.texto },
