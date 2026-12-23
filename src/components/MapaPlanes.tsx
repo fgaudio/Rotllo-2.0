@@ -1,8 +1,8 @@
-import { Camera, Map, Marker, UserLocation, type CameraRef } from '@maplibre/maplibre-react-native';
+import { Camera, GeoJSONSource, Layer, Map, UserLocation, type CameraRef, type PressEventWithFeatures } from '@maplibre/maplibre-react-native';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, type NativeSyntheticEvent } from 'react-native';
 
 import { agruparPorSitio, CENTRO_VALENCIA, estiloDelMapa, ZOOM_BARRIO, ZOOM_CIUDAD, type Sitio } from '@/lib/estiloMapa';
 import type { Plan } from '@/lib/tipos';
@@ -18,7 +18,8 @@ import { FilaPlan } from './FilaPlan';
 // Mapa de planes con MapLibre y los mapas de OpenFreeMap (docs/adr/007-maplibre-y-rutas.md).
 // En la web se usa MapaPlanes.web.tsx (una lista).
 //
-//   · Una chincheta por local; al tocarla, abajo salen sus planes y «Cómo llegar».
+//   · Una chincheta por local; al tocarla, abajo salen sus planes y «Cómo llegar». Con lector de
+//     pantalla, la pestaña Mapa también tiene los planes en lista (Planes y Buscar).
 //   · El botón de abajo a la derecha pone «Cerca de mí»: pide la ubicación (solo entonces), enseña
 //     el punto de dónde está la persona y acerca el mapa a esa zona.
 export function MapaPlanes({ planes, ubicacion }: { planes: Plan[]; ubicacion: Ubicacion }) {
@@ -33,6 +34,12 @@ export function MapaPlanes({ planes, ubicacion }: { planes: Plan[]; ubicacion: U
   const sitios = agruparPorSitio(planes);
   const sitio = sitios.find((x) => x.clave === elegido) ?? null;
 
+  const tocarChincheta = (e: NativeSyntheticEvent<PressEventWithFeatures>) => {
+    e.stopPropagation(); // que el mapa no lo tome como un toque fuera (que cierra la tarjeta)
+    const clave = e.nativeEvent.features[0]?.properties?.clave;
+    if (typeof clave === 'string') setElegido(clave);
+  };
+
   // Al saber dónde está la persona, el mapa se mueve hasta allí.
   useEffect(() => {
     if (lat === null || lng === null) return;
@@ -44,11 +51,21 @@ export function MapaPlanes({ planes, ubicacion }: { planes: Plan[]; ubicacion: U
       <Map style={StyleSheet.absoluteFill} mapStyle={estiloDelMapa(modo)} onPress={() => setElegido(null)} compass={false} logo={false} attribution>
         <Camera ref={camara} initialViewState={{ center: CENTRO_VALENCIA, zoom: ZOOM_CIUDAD }} />
         {cerca ? <UserLocation /> : null}
-        {sitios.map((x) => (
-          <Marker key={x.clave} id={x.clave} lngLat={[x.lng, x.lat]} anchor="bottom" onPress={() => setElegido(x.clave)}>
-            <Chincheta sitio={x} activa={x.clave === elegido} alTocar={() => setElegido(x.clave)} />
-          </Marker>
-        ))}
+        {/* Las chinchetas son una capa del mapa: así es el mapa quien detecta el toque (en
+            Android, las vistas dentro de un Marker no recibían los toques, 0.9.1). */}
+        <GeoJSONSource id="sitios" data={capaDeSitios(sitios, elegido)} onPress={tocarChincheta} hitbox={{ top: 12, right: 12, bottom: 12, left: 12 }}>
+          <Layer
+            id="sitios-circulo"
+            type="circle"
+            paint={{
+              'circle-radius': ['case', ['get', 'activa'], 17, 13],
+              'circle-color': ['case', ['get', 'activa'], pop.azul, pop.rosa],
+              'circle-stroke-width': 3,
+              'circle-stroke-color': pop.papel,
+            }}
+          />
+          <Layer id="sitios-punto" type="circle" paint={{ 'circle-radius': 4, 'circle-color': pop.papel }} />
+        </GeoJSONSource>
       </Map>
       {ubicacion.estado === 'denegada' || ubicacion.estado === 'fallo' ? (
         <View style={s.aviso}>
@@ -63,19 +80,17 @@ export function MapaPlanes({ planes, ubicacion }: { planes: Plan[]; ubicacion: U
   );
 }
 
-// La chincheta: un punto rosa (azul si está elegida).
-// El toque se recoge aquí y también en el Marker: según el móvil, llega a uno o a otro.
-function Chincheta({ sitio, activa, alTocar }: { sitio: Sitio; activa: boolean; alTocar: () => void }) {
-  const s = useEstilos();
-  const { t } = useTranslation();
-  const primero = sitio.planes[0];
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('mapa.chincheta', { local: primero.local, count: sitio.planes.length })} hitSlop={10} onPress={alTocar}>
-      <View style={[s.chincheta, activa && s.chinchetaActiva]}>
-        <View style={s.chinchetaPunto} />
-      </View>
-    </Pressable>
-  );
+// Los sitios como puntos GeoJSON, con la clave para saber cuál se ha tocado.
+function capaDeSitios(sitios: Sitio[], elegido: string | null): GeoJSON.FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: sitios.map((x) => ({
+      type: 'Feature',
+      id: x.clave,
+      geometry: { type: 'Point', coordinates: [x.lng, x.lat] },
+      properties: { clave: x.clave, activa: x.clave === elegido },
+    })),
+  };
 }
 
 function TarjetaSitio({ sitio, desde, alCerrar }: { sitio: Sitio; desde: { lat: number; lng: number } | null; alCerrar: () => void }) {
@@ -106,18 +121,6 @@ const useEstilos = crearEstilos((c) => ({
   aviso: { position: 'absolute', top: espacio[2], left: 0, right: 0 },
   boton: { position: 'absolute', right: espacio[4], bottom: espacio[6] },
   botonConTarjeta: { bottom: 330 },
-  chincheta: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: pop.rosa,
-    borderWidth: 3,
-    borderColor: pop.papel,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chinchetaActiva: { width: 38, height: 38, borderRadius: 19, backgroundColor: pop.azul },
-  chinchetaPunto: { width: 8, height: 8, borderRadius: 4, backgroundColor: pop.papel },
   tarjeta: {
     position: 'absolute',
     left: espacio[3],
