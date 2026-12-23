@@ -281,3 +281,13 @@ No hay cambios en la base de datos en esta fase.
 - **En el navegador, con un Supabase simulado** (jueves a las 18:00): local verificado con plan esta noche (tilde, «Esta noche · 22:00», los cuatro grupos, el borrador con fecha pasada con su fecha y su aviso, «Crear plan» sin bajar y el orden de las dos consultas); sin nada el finde (el aviso y que su botón abra el formulario con el viernes elegido); local en revisión (sin tilde, con la tarjeta y sin aviso); dos locales; «Anteriores» y «Duplicar»; y Datos del local.
 - **No probado:** en un móvil y con el Supabase real (copiar una foto de verdad en Storage).
 
+## QR de check-in
+
+En Mi local, debajo de los planes, los locales **verificados** ven «Tu QR de check-in» (solo propietario y editores):
+
+- el QR con el enlace `https://rotllo.app/c/<código>`, para imprimirlo y ponerlo en la barra;
+- «Compartir para imprimir», que manda el enlace a otra app (por ejemplo, a uno mismo por WhatsApp para abrirlo en el ordenador);
+- «Cambiar el código», solo para el propietario y con confirmación: el QR impreso deja de valer.
+
+Cómo funciona el check-in, en `docs/checkin.md`.
+

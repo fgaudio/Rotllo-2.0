@@ -60,6 +60,7 @@ Además de lo anterior:
 | **Clics en «Pillar entrada»** | Como sin cuenta, pero en lugar del identificador del móvil se usa tu cuenta. **El local no ve que has sido tú** | Interés legítimo (art. 6.1.f) |
 | **Reportes que envíes** sobre planes o locales | Revisarlos y quitar lo que no cumpla las normas | Cumplir el contrato y nuestras obligaciones como plataforma (art. 6.1.b y 6.1.c, Reglamento de Servicios Digitales) |
 | **Datos de acceso** (cuándo entras, desde qué IP) | Seguridad de tu cuenta y detectar accesos raros | Interés legítimo (art. 6.1.f) |
+| **Tus check-ins** (local y noche), solo si escaneas el QR de un local | Contar tus visitas (sellos) y decirle al local cuánta gente vino cada noche, sin decir quién. Para comprobar que estás en el local usamos tu posición en ese momento y no la guardamos | La ejecución del contrato: lo pides tú al escanear (art. 6.1.b) [[⚖️ Confirmar]] |
 
 | **Tu nombre** (el que tú elijas, no tiene que ser el real) | Que tu gente sepa quién eres en las jams y en Amigos. Lo ven los miembros de las jams en las que estás, tus amigos y la gente con la que tienes una solicitud de amistad. Nadie más con cuenta puede ver tu perfil | Cumplir el contrato (art. 6.1.b) |
 | **Jams y votaciones**: en qué jams estás, las que creas, las votaciones que creas y lo que votas | Que funcione la jam: invitar por enlace, votar y ver los resultados. Solo lo ven los miembros de esa jam. Quien abre el enlace sin estar dentro solo ve el título, el plan y cuánta gente hay, nunca los nombres | Cumplir el contrato (art. 6.1.b) |
