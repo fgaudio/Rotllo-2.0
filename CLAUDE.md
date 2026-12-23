@@ -36,7 +36,7 @@ Decidido en la Fase 1. El porqué de cada decisión está en `docs/adr/`.
 - **Deep links:** dominio `rotllo.app` (universal links + App Links) y web de respaldo con las mismas rutas de Expo Router (ADR-001).
 - **Backend:** **Supabase**, en una región de la UE: Postgres + PostGIS, Auth, Storage, Realtime, Edge Functions y pg_cron. Seguridad con RLS (ADR-002).
 - **Entradas:** v1, enlace a la ticketera del local con contador de clics; v2, **Stripe Connect** (cuentas Express). Gastos de gestión con la **tarifa A: 4 % + 1,60 € por entrada**, sacada de la tabla `tarifas_gestion` (ADR-003).
-- **Mapa:** `react-native-maps` (Apple Maps en iOS, Google Maps en Android). "Cómo llegar" abre la app de mapas con un enlace (ADR-004).
+- **Mapa:** `@maplibre/maplibre-react-native` con los mapas de OpenFreeMap, sin clave. «Cómo llegar» enseña la ruta en la app (Edge Function `directions` con Geoapify) y deja abrirla en Google Maps o Apple Maps (ADR-007).
 - **Ubicación:** `expo-location`, solo al tocar «Cerca de mí». Se redondea a unos 100 m y no se guarda (`docs/cerca-de-mi.md`).
 - **Imágenes:** Supabase Storage, comprimidas en el móvil con `expo-image-manipulator` y mostradas con `expo-image` (ADR-005).
 - **Push:** servicio de push de Expo (`expo-notifications`), después de la v1 (ADR-006).

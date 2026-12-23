@@ -1,6 +1,6 @@
 # ADR-004: Mapa y "Cómo llegar"
 
-**Estado:** Aceptado (2026-11-08)
+**Estado:** Aceptado (2026-11-08). La parte del **mapa** la sustituye el [ADR-007](007-maplibre-y-rutas.md) (MapLibre + OpenFreeMap, con ruta dentro de la app). Los enlaces a Google Maps y Apple Maps siguen.
 **Fecha:** 2026-11-07
 **Decide:** responsable de Rotllo
 

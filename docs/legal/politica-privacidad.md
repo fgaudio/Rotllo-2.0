@@ -45,6 +45,7 @@ Rotllo es una app para descubrir planes en Valencia. Para funcionar necesita alg
 - Redondeamos la posición a unos 100 metros **en tu propio móvil**, antes de enviarla.
 - La usamos para ordenar los planes **en ese momento** y no la guardamos en ninguna base de datos.
 - En el móvil solo está mientras «Cerca de mí» está puesto: al quitarlo, se olvida.
+- **«Cómo llegar»:** si tocas «Cómo llegar», la app pide tu posición (redondeada a unos 100 m) para dibujar la ruta. La mandamos a **Geoapify**, que calcula la ruta por nuestra cuenta. Tampoco se guarda.
 
 ### Si creas una cuenta
 
@@ -100,14 +101,15 @@ Solo con empresas que nos dan un servicio y que tratan los datos **por nuestra c
 | Quién | Para qué | Dónde están los datos |
 |---|---|---|
 | **Supabase Inc.** | Base de datos, cuentas, fotos de los planes y envío de los correos para entrar | Servidores en Fráncfort (Alemania). Supabase es una empresa de EE. UU.: [[⚖️ Para el abogado: confirmar el mecanismo de transferencia (Marco de Privacidad de Datos UE-EE. UU. o cláusulas contractuales tipo) en su DPA]] |
+| **Geoapify GmbH** | Calcular la ruta de «Cómo llegar» con tu posición aproximada y el destino. No guarda tu posición [[⚖️ Confirmar en su DPA]] | Alemania (UE) |
 | [[PROVEEDOR DE CORREO, por ejemplo Resend]] | Enviar el correo con el enlace para entrar | [[REGIÓN]] |
 | [[PROVEEDOR DE LA WEB]] | Publicar la versión web de Rotllo | [[REGIÓN]] |
 | [[Sentry, cuando se conecte]] | Enterarnos de los errores de la app. Recibe datos técnicos del error, no tu email | [[REGIÓN]] |
 
 **Servicios de terceros que usas a través de Rotllo**, que tratan tus datos como **responsables independientes**, con sus propias políticas:
 
-- **Mapas.** En el mapa de la app, tu móvil pide las imágenes del mapa a **Apple** (en iPhone) o a **Google** (en Android). Ellos ven la zona del mapa que miras y tu IP.
-- **«Cómo llegar».** Si tocas «Cómo llegar», se abre **Google Maps** o **Apple Maps** con el destino puesto. Lo que hagas allí lo rige su política.
+- **Mapas.** En el mapa de la app, tu móvil pide los trozos del mapa a **OpenFreeMap** (datos de OpenStreetMap). Ve la zona del mapa que miras y tu IP, como cualquier web.
+- **«Abrir en Google Maps o Apple Maps».** Desde «Cómo llegar» puedes abrir **Google Maps** o **Apple Maps** con el destino puesto. Lo que hagas allí lo rige su política.
 - **«Pillar entrada».** Te lleva a la web de entradas del local (su ticketera). La compra se hace allí, con sus condiciones y su política de privacidad. El enlace lleva la marca `utm_source=rotllo`, para que el local sepa que vienes de Rotllo, sin ningún dato tuyo.
 - **Compartir.** Si compartes un plan (por ejemplo, en Instagram), lo haces con la app que elijas.
 - **Buscar direcciones** (solo los locales, al darse de alta). La dirección que escriben se busca en **OpenStreetMap** (OpenStreetMap Foundation, Reino Unido, país con decisión de adecuación de la UE).

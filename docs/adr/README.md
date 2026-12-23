@@ -7,9 +7,10 @@ Un **ADR** (Architecture Decision Record) es una ficha corta que explica una dec
 | [001](001-app-movil-expo.md) | App móvil | Expo + Expo Router + development build + EAS + deep links con web de respaldo | Aceptado |
 | [002](002-backend-supabase-vs-firebase.md) | Backend, base de datos, login y tiempo real | Supabase | Aceptado |
 | [003](003-entradas-ticketeras-y-stripe-connect.md) | Entradas | v1: enlace a la ticketera del local · v2: Stripe Connect | Aceptado |
-| [004](004-mapa-y-como-llegar.md) | Mapa y "Cómo llegar" | `react-native-maps` (Apple Maps en iOS, Google Maps en Android) + enlaces a las apps de mapas | Aceptado |
+| [004](004-mapa-y-como-llegar.md) | Mapa y "Cómo llegar" | `react-native-maps` (Apple Maps en iOS, Google Maps en Android) + enlaces a las apps de mapas | Mapa sustituido por el 007 |
 | [005](005-imagenes.md) | Imágenes | Supabase Storage, comprimidas en el móvil antes de subirlas, y `expo-image` para mostrarlas | Aceptado |
 | [006](006-notificaciones-push.md) | Notificaciones push | Servicio de push de Expo | Aceptado |
+| [007](007-maplibre-y-rutas.md) | Mapa y ruta en la app | MapLibre + OpenFreeMap (sin clave) y ruta con Geoapify a través de una Edge Function | Aceptado |
 
 ## Supuestos de uso para los costes
 
@@ -35,7 +36,7 @@ Para poder comparar, todos los ADR usan los mismos dos escenarios:
 | Dominio (por ejemplo, `rotllo.app`) | ~1-2 €/mes | ~1-2 €/mes |
 | Supabase (ADR-002) | 25 $ | ~40-60 $ |
 | Expo EAS (ADR-001) | 0 $ | 0-19 $ + uso |
-| Mapas (ADR-004) | 0 $ | 0 $ |
+| Mapas y rutas (ADR-007) | 0 $ | 0 $ (hasta ~3.000 rutas al día) |
 | Imágenes (ADR-005) | 0 $ (incluido en Supabase) | ~0-5 $ |
 | Push (ADR-006) | 0 $ | 0 $ |
 | **Total aproximado** | **~35 $/mes** | **~50-95 $/mes** |

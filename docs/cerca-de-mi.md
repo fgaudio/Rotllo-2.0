@@ -32,6 +32,16 @@ No quita planes: no hay un límite de «a menos de X km». Valencia es pequeña 
 
 Esto hay que contarlo igual en la política de privacidad (apuntado en `docs/legal-checklist.md`).
 
+### «Cómo llegar» (ruta dentro de la app)
+
+La pantalla de la ruta (`src/app/ruta/[id].tsx`) pide la posición **una vez**, al abrirse, porque la persona ha tocado «Cómo llegar». Va redondeada a unos 100 m, igual que aquí. No pone «Cerca de mí» en la lista de planes.
+
+- Se manda a nuestra Edge Function `directions`, que la pasa a Geoapify para calcular la ruta.
+- No se guarda en ninguna tabla ni en los registros. Al salir de la pantalla se olvida.
+- Sin permiso o sin señal, la pantalla lo explica y deja abrir Google Maps o Apple Maps con el destino.
+
+Detalles en `docs/adr/007-maplibre-y-rutas.md`.
+
 ### Si no hay permiso
 
 Debajo de los filtros sale un aviso: «Rotllo no puede ver dónde estás», con «Abrir ajustes» (en el móvil) y «Probar otra vez». La lista se queda como estaba. Si hay permiso pero no hay señal, el aviso es «No hemos podido encontrarte».
