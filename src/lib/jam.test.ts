@@ -123,6 +123,8 @@ describe('volver a la jam después de entrar', () => {
     expect(destinoValido('//malo.com')).toBe(false);
     expect(destinoValido('/jam')).toBe(true); // la pestaña Jam
     expect(destinoValido('/jams')).toBe(false);
+    expect(destinoValido('/escanear')).toBe(true); // el check-in con QR también vuelve tras entrar
+    expect(destinoValido('/c/66b6730ada327828')).toBe(true);
     expect(destinoValido('/perfil')).toBe(false);
     expect(destinoValido(null)).toBe(false);
   });
