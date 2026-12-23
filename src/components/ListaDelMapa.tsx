@@ -10,8 +10,8 @@ import { AvisoUbicacion } from './AvisoUbicacion';
 import { Chip } from './Chip';
 import { FilaPlan } from './FilaPlan';
 
-// Los planes del mapa en lista, cuando no se puede dibujar el mapa: en la web (react-native-maps
-// no va en navegador) y en un Android compilado sin clave de Google Maps. Con «Cerca de mí»,
+// Los planes del mapa en lista, cuando no se puede dibujar el mapa: en la web (MapLibre nativo
+// no va en navegador). Con «Cerca de mí»,
 // por cercanía y con la distancia. `aviso` explica por qué no hay mapa.
 export function ListaDelMapa({ planes, ubicacion, aviso }: { planes: Plan[]; ubicacion: Ubicacion; aviso: string }) {
   const { t } = useTranslation();

@@ -58,8 +58,9 @@ const config: ExpoConfig = {
       'expo-build-properties',
       {
         android: {
-          // react-native-maps trae WorkManager, que guarda sus tareas en una base de datos Room.
+          // WorkManager (lo traen algunas librerías) guarda sus tareas en una base de datos Room.
           // Al encoger la APK, R8 quitaba la clase que la crea y la app se cerraba al abrirse (0.7.0).
+          // Se deja por si otra librería lo vuelve a traer: no molesta.
           extraProguardRules: [
             '-keep class * extends androidx.room.RoomDatabase { <init>(); }',
             '-keep class androidx.work.impl.WorkDatabase_Impl { *; }',
@@ -100,18 +101,10 @@ const config: ExpoConfig = {
         locationFullAccuracyPermission: false,
       },
     ],
-    [
-      'react-native-maps',
-      {
-        // Clave de Google Maps para Android, restringida a la app (ADR-004).
-        // En iOS se usa Apple Maps y no hace falta clave.
-        androidGoogleMapsApiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY,
-      },
-    ],
+    // Mapa con MapLibre y los mapas de OpenFreeMap: no necesita clave (docs/adr/007-maplibre-y-rutas.md).
+    '@maplibre/maplibre-react-native',
   ],
   extra: {
-    // Sin clave de Google Maps, en Android se enseñan los planes en lista en vez del mapa (src/lib/mapaNativo.ts).
-    mapaAndroid: Boolean(process.env.GOOGLE_MAPS_ANDROID_API_KEY),
     eas: { projectId: 'c32ab999-8264-4b09-9b58-bcb17615a827' }, // proyecto @rotllo/rotllo en EAS
   },
   experiments: {

@@ -3,6 +3,7 @@ import type { Textos } from './es';
 // Italiano. Stesso tono dello spagnolo: informale (tu), frasi corte, diretto.
 export const it: Textos = {
   comun: {
+    cerrar: 'Chiudi',
     volver: 'Indietro',
     cargando: 'Caricamento eventi…',
     ciudad: 'Valencia',
@@ -97,7 +98,7 @@ export const it: Textos = {
     deQueVa: 'Di cosa si tratta',
     dondeEs: 'Dov’è',
     comoLlegar: 'Come arrivare',
-    comoLlegarAyuda: 'Scegli Google Maps o Apple Maps',
+    comoLlegarAyuda: 'Vedi il percorso da dove sei',
     pillarEntrada: 'Prendi il biglietto',
     seCompraFuera: 'Il biglietto si compra sul sito del locale',
     enLaWeb: 'Sul sito del locale',
@@ -166,9 +167,30 @@ export const it: Textos = {
     reintentar: 'Riprova',
     centrar: 'Mostra dove sono',
   },
+  ruta: {
+    rotulo: 'Come arrivare a',
+    mapa: 'Mappa con il percorso fino a {{local}}',
+    buscandote: 'Ti stiamo cercando…',
+    calculando: 'Calcolo del percorso…',
+    sinUbicacion: 'Senza la tua posizione non possiamo disegnare il percorso. Puoi aprire il posto nella tua app di mappe.',
+    abrirFuera: 'Apri in Google Maps o Apple Maps',
+    pasos: 'Passo dopo passo',
+    minutos: '{{minutos}} min',
+    horas: '{{horas}} h {{minutos}} min',
+    aproximada: 'Percorso approssimativo: non abbiamo trovato gli orari esatti dei mezzi.',
+    modo: { walk: 'A piedi', bicycle: 'Bici', drive: 'Auto', transit: 'Mezzi' },
+    error: {
+      'sin-servicio': "L'app non è collegata al server. Apri il posto nella tua app di mappe.",
+      lejos: 'Sei troppo lontano per calcolare il percorso da qui. Aprilo nella tua app di mappe.',
+      'sin-ruta': 'Non abbiamo trovato un percorso di questo tipo. Prova con un altro modo.',
+      limite: 'Troppi percorsi di fila. Aspetta un minuto e riprova.',
+      red: 'Non siamo riusciti a calcolare il percorso. Controlla la connessione e riprova.',
+    },
+  },
   mapa: {
+    chincheta_one: '{{local}}: 1 evento',
+    chincheta_other: '{{local}}: {{count}} eventi',
     soloEnApp: 'La mappa è nell’app. Qui trovi gli eventi in lista.',
-    sinMapa: 'La mappa arriva prestissimo. Intanto, qui trovi gli eventi in lista.',
     verPlan: 'Vedi evento',
   },
   guardados: {

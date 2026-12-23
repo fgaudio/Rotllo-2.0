@@ -3,6 +3,7 @@ import type { Textos } from './es';
 // English. Same vibe as Spanish: casual, short, straight to the point.
 export const en: Textos = {
   comun: {
+    cerrar: 'Close',
     volver: 'Back',
     cargando: 'Loading plans…',
     ciudad: 'Valencia',
@@ -97,7 +98,7 @@ export const en: Textos = {
     deQueVa: "What's it about",
     dondeEs: 'Where',
     comoLlegar: 'Get directions',
-    comoLlegarAyuda: 'Choose Google Maps or Apple Maps',
+    comoLlegarAyuda: 'See the route from where you are',
     pillarEntrada: 'Get tickets',
     seCompraFuera: "You buy tickets on the venue's site",
     enLaWeb: "On the venue's site",
@@ -166,9 +167,30 @@ export const en: Textos = {
     reintentar: 'Try again',
     centrar: 'Show where I am',
   },
+  ruta: {
+    rotulo: 'Getting to',
+    mapa: 'Map with the route to {{local}}',
+    buscandote: 'Finding you…',
+    calculando: 'Working out the route…',
+    sinUbicacion: "Without your location we can't draw the route. You can open the place in your maps app.",
+    abrirFuera: 'Open in Google Maps or Apple Maps',
+    pasos: 'Step by step',
+    minutos: '{{minutos}} min',
+    horas: '{{horas}} h {{minutos}} min',
+    aproximada: "Approximate route: we couldn't find the exact public transport times.",
+    modo: { walk: 'Walk', bicycle: 'Bike', drive: 'Car', transit: 'Transit' },
+    error: {
+      'sin-servicio': "The app isn't connected to the server. Open the place in your maps app.",
+      lejos: "You're too far away to work out the route from here. Open it in your maps app.",
+      'sin-ruta': "We couldn't find a route of this kind. Try another mode.",
+      limite: 'Lots of routes in a row. Wait a minute and try again.',
+      red: "We couldn't work out the route. Check your connection and try again.",
+    },
+  },
   mapa: {
+    chincheta_one: '{{local}}: 1 plan',
+    chincheta_other: '{{local}}: {{count}} plans',
     soloEnApp: 'The map lives in the app. Here are the plans as a list.',
-    sinMapa: 'The map is coming very soon. Meanwhile, here are the plans as a list.',
     verPlan: 'See plan',
   },
   guardados: {

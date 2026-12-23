@@ -1,31 +1,38 @@
+import { Camera, Map, Marker } from '@maplibre/maplibre-react-native';
 import { StyleSheet, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
 
-import { hayMapaNativo } from '@/lib/mapaNativo';
+import { estiloDelMapa, ZOOM_BARRIO } from '@/lib/estiloMapa';
 import { pop, radio } from '@/theme/tokens';
+import { useTema } from '@/theme/useTema';
 
 // Mapa pequeño y quieto de la ficha: solo enseña dónde cae el sitio. Para la ruta está "Cómo llegar".
-// En la web se usa MapaMini.web.tsx (no dibuja nada), porque react-native-maps no va en navegador.
-// En un Android sin clave de Google Maps tampoco: la ficha enseña la dirección y «Cómo llegar».
+// En la web se usa MapaMini.web.tsx (no dibuja nada).
 export function MapaMini({ lat, lng, etiqueta }: { lat: number; lng: number; etiqueta: string }) {
-  if (!hayMapaNativo()) return null;
+  const { modo } = useTema();
   return (
     <View style={estilos.caja} accessible accessibilityRole="image" accessibilityLabel={etiqueta} pointerEvents="none">
-      <MapView
+      <Map
         style={StyleSheet.absoluteFill}
-        liteMode
-        scrollEnabled={false}
-        zoomEnabled={false}
-        rotateEnabled={false}
-        pitchEnabled={false}
-        toolbarEnabled={false}
-        initialRegion={{ latitude: lat, longitude: lng, latitudeDelta: 0.008, longitudeDelta: 0.008 }}>
-        <Marker coordinate={{ latitude: lat, longitude: lng }} pinColor={pop.rosa} />
-      </MapView>
+        mapStyle={estiloDelMapa(modo)}
+        dragPan={false}
+        touchZoom={false}
+        doubleTapZoom={false}
+        doubleTapHoldZoom={false}
+        touchRotate={false}
+        touchPitch={false}
+        compass={false}
+        logo={false}
+        attribution={false}>
+        <Camera initialViewState={{ center: [lng, lat], zoom: ZOOM_BARRIO + 1 }} />
+        <Marker id="sitio" lngLat={[lng, lat]} anchor="center">
+          <View style={estilos.punto} />
+        </Marker>
+      </Map>
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
   caja: { height: 150, borderRadius: radio.m, overflow: 'hidden' },
+  punto: { width: 22, height: 22, borderRadius: 11, backgroundColor: pop.rosa, borderWidth: 3, borderColor: pop.papel },
 });

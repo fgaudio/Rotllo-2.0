@@ -4,6 +4,7 @@
 
 export const es = {
   comun: {
+    cerrar: 'Cerrar',
     volver: 'Volver',
     cargando: 'Cargando planes…',
     ciudad: 'Valencia',
@@ -98,7 +99,7 @@ export const es = {
     deQueVa: 'De qué va',
     dondeEs: 'Dónde es',
     comoLlegar: 'Cómo llegar',
-    comoLlegarAyuda: 'Elige Google Maps o Apple Maps',
+    comoLlegarAyuda: 'Ve la ruta desde donde estás',
     pillarEntrada: 'Pillar entrada',
     seCompraFuera: 'La entrada se compra en la web del local',
     enLaWeb: 'En la web del local',
@@ -167,9 +168,30 @@ export const es = {
     reintentar: 'Probar otra vez',
     centrar: 'Ver dónde estoy',
   },
+  ruta: {
+    rotulo: 'Cómo llegar a',
+    mapa: 'Mapa con la ruta hasta {{local}}',
+    buscandote: 'Buscándote…',
+    calculando: 'Calculando la ruta…',
+    sinUbicacion: 'Sin tu ubicación no podemos dibujar la ruta. Puedes abrir el sitio en tu app de mapas.',
+    abrirFuera: 'Abrir en Google Maps o Apple Maps',
+    pasos: 'Paso a paso',
+    minutos: '{{minutos}} min',
+    horas: '{{horas}} h {{minutos}} min',
+    aproximada: 'Ruta aproximada: no hemos encontrado el horario exacto del transporte.',
+    modo: { walk: 'A pie', bicycle: 'Bici', drive: 'Coche', transit: 'Transporte' },
+    error: {
+      'sin-servicio': 'La app no está conectada al servidor. Abre el sitio en tu app de mapas.',
+      lejos: 'Estás demasiado lejos para calcular la ruta desde aquí. Ábrelo en tu app de mapas.',
+      'sin-ruta': 'No hemos encontrado una ruta de este tipo. Prueba con otro modo.',
+      limite: 'Muchas rutas seguidas. Espera un minuto y prueba otra vez.',
+      red: 'No hemos podido calcular la ruta. Revisa tu conexión y prueba otra vez.',
+    },
+  },
   mapa: {
+    chincheta_one: '{{local}}: 1 plan',
+    chincheta_other: '{{local}}: {{count}} planes',
     soloEnApp: 'El mapa está en la app. Aquí tienes los planes en lista.',
-    sinMapa: 'El mapa llega muy pronto. Mientras, aquí tienes los planes en lista.',
     verPlan: 'Ver plan',
   },
   guardados: {
