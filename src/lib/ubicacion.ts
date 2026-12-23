@@ -60,6 +60,12 @@ async function leerPosicion(): Promise<Ubicacion> {
   }
 }
 
+// Para «Cómo llegar»: la posición de ahora, una sola vez, sin poner «Cerca de mí» en el feed.
+// La pide quien toca «Cómo llegar» (es su forma de dar permiso) y no se guarda.
+export function posicionParaRuta(): Promise<Ubicacion> {
+  return leerPosicion();
+}
+
 // Pone «Cerca de mí»: busca la posición y deja el resultado en el estado.
 export async function activarCerca(): Promise<void> {
   const mia = ++peticion;

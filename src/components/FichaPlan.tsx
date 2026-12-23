@@ -4,7 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import type { ComponentProps, ReactNode } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { diaDe } from '@/lib/agenda';
@@ -58,7 +58,12 @@ export function FichaPlan({ plan, vistaPrevia: previa }: Props) {
   const { width } = useWindowDimensions();
   const [barraSolida, setBarraSolida] = useState(false);
   const [eligiendoMapa, setEligiendoMapa] = useState(false);
-  const comoLlegar = () => (previa ? previa.noFunciona() : setEligiendoMapa(true));
+  // En el móvil, la ruta en Rotllo (/ruta/<id>); en la web, elegir Google Maps o Apple Maps.
+  const comoLlegar = () => {
+    if (previa) return previa.noFunciona();
+    if (Platform.OS === 'web') return setEligiendoMapa(true);
+    router.push({ pathname: '/ruta/[id]', params: { id: plan.id } });
+  };
 
   const ancho = Math.min(width, ANCHO_MAXIMO);
   // En pantallas anchas, las barras de arriba y de abajo se alinean con la columna del contenido.
