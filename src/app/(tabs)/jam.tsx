@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { Cargando } from '@/components/Cargando';
 import { EstadoVacio } from '@/components/EstadoVacio';
 import { EtiquetaEstado } from '@/components/EtiquetaEstado';
 import { obtenerInvitacionesJam, responderInvitacionJam, type ErrorAmigos, type InvitacionJam } from '@/lib/amigos';
+import { guardarDestino, olvidarDestino } from '@/lib/destino';
 import { obtenerMisJams, type ResumenJam } from '@/lib/jam';
 import { siguientePaso, useSesion } from '@/lib/sesion';
 import { useCarga } from '@/lib/usePlanes';
@@ -38,7 +39,10 @@ export default function JamScreen() {
                 {t('jam.completar.titulo')}
               </Text>
               <Text style={s.tarjetaTexto}>{t('jam.completar.texto')}</Text>
-              <Boton titulo={t('jam.completar.boton')} onPress={() => router.push('/entrar/edad')} />
+              <Boton titulo={t('jam.completar.boton')} onPress={() => {
+                  guardarDestino('/jam');
+                  router.push('/entrar/edad');
+                }} />
             </View>
           ) : (
             <View style={s.tarjeta}>
@@ -46,7 +50,10 @@ export default function JamScreen() {
                 {t('jam.entrar.titulo')}
               </Text>
               <Text style={s.tarjetaTexto}>{t('jam.entrar.texto')}</Text>
-              <Boton titulo={t('jam.entrar.boton')} onPress={() => router.push('/entrar')} />
+              <Boton titulo={t('jam.entrar.boton')} onPress={() => {
+                  guardarDestino('/jam'); // al terminar de entrar, se vuelve aquí y no a Perfil
+                  router.push('/entrar');
+                }} />
             </View>
           )}
         </View>
@@ -75,6 +82,8 @@ function MisJams({ yo }: { yo: string }) {
   const cargar = useCallback(() => obtenerMisJams(yo), [yo]);
   const { datos, cargando, error, recargar } = useCarga<ResumenJam[]>(cargar, []);
   const invitaciones = useCarga<InvitacionJam[]>(obtenerInvitacionesJam, []);
+  // Ya se ha vuelto a la Jam después de entrar: se olvida el destino para no volver otra vez.
+  useEffect(() => olvidarDestino(), []);
   const recargarInvitaciones = invitaciones.recargar;
   // Al volver a la pestaña (por ejemplo, después de crear una jam), se recarga.
   useFocusEffect(

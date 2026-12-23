@@ -121,6 +121,8 @@ describe('volver a la jam después de entrar', () => {
     expect(destinoValido('/jam/5e000001-0000-4000-8000-000000000001')).toBe(true);
     expect(destinoValido('https://malo.com/j/abc')).toBe(false);
     expect(destinoValido('//malo.com')).toBe(false);
+    expect(destinoValido('/jam')).toBe(true); // la pestaña Jam
+    expect(destinoValido('/jams')).toBe(false);
     expect(destinoValido('/perfil')).toBe(false);
     expect(destinoValido(null)).toBe(false);
   });

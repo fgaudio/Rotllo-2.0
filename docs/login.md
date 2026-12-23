@@ -29,9 +29,13 @@ Al pedir el enlace, la app le dice a Supabase a dónde tiene que devolver a la p
 | Dónde se usa Rotllo | Dirección de vuelta |
 |---|---|
 | Navegador | `https://<la web>/entrar/enlace` (en pruebas, `http://localhost:8081/entrar/enlace`) |
-| App instalada | `rotllo://entrar/enlace` |
+| App instalada | `rotllo:///entrar/enlace` (con tres barras: así la escribe Expo en la APK) |
 
-Supabase solo acepta direcciones que estén en su lista de **Redirect URLs**. Si la dirección no está en la lista, manda a la persona a la «URL del sitio», que no es Rotllo. Por eso hay que añadirlas (ver más abajo).
+Supabase solo acepta direcciones que estén en su lista de **Redirect URLs**. Si la dirección no está en la lista, manda a la persona a la «URL del sitio», que no es Rotllo. Por eso hay que añadirlas (ver más abajo). Para la app vale `rotllo://**`, que cubre las dos y las tres barras.
+
+**El enlace se abre en el mismo móvil donde se pidió.** El enlace solo sirve una vez y va atado al móvil que lo pidió (PKCE). Si alguien lo abre antes en el ordenador, se gasta, y al abrirlo después en el móvil sale «enlace caducado». Visto en los registros de Supabase el 23 de diciembre de 2026: un primer clic desde Windows y un segundo desde Android.
+
+**Entrar desde la Jam vuelve a la Jam** (`guardarDestino('/jam')` en `src/app/(tabs)/jam.tsx`). Antes, al terminar de entrar se iba a Perfil y parecía que la app te devolvía al inicio.
 
 Cuando exista el dominio, la app instalada usará también `https://rotllo.app/entrar/enlace`: así el enlace abre la app si está instalada y la web si no.
 
