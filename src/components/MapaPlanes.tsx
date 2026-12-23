@@ -46,7 +46,7 @@ export function MapaPlanes({ planes, ubicacion }: { planes: Plan[]; ubicacion: U
         {cerca ? <UserLocation /> : null}
         {sitios.map((x) => (
           <Marker key={x.clave} id={x.clave} lngLat={[x.lng, x.lat]} anchor="bottom" onPress={() => setElegido(x.clave)}>
-            <Chincheta sitio={x} activa={x.clave === elegido} />
+            <Chincheta sitio={x} activa={x.clave === elegido} alTocar={() => setElegido(x.clave)} />
           </Marker>
         ))}
       </Map>
@@ -63,13 +63,14 @@ export function MapaPlanes({ planes, ubicacion }: { planes: Plan[]; ubicacion: U
   );
 }
 
-// La chincheta: un punto rosa con el número de planes si hay más de uno.
-function Chincheta({ sitio, activa }: { sitio: Sitio; activa: boolean }) {
+// La chincheta: un punto rosa (azul si está elegida).
+// El toque se recoge aquí y también en el Marker: según el móvil, llega a uno o a otro.
+function Chincheta({ sitio, activa, alTocar }: { sitio: Sitio; activa: boolean; alTocar: () => void }) {
   const s = useEstilos();
   const { t } = useTranslation();
   const primero = sitio.planes[0];
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('mapa.chincheta', { local: primero.local, count: sitio.planes.length })} hitSlop={10}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('mapa.chincheta', { local: primero.local, count: sitio.planes.length })} hitSlop={10} onPress={alTocar}>
       <View style={[s.chincheta, activa && s.chinchetaActiva]}>
         <View style={s.chinchetaPunto} />
       </View>
