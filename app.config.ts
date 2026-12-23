@@ -12,7 +12,7 @@ const config: ExpoConfig = {
   name: 'Rotllo',
   slug: 'rotllo',
   owner: 'rotllo', // cuenta de Expo (EAS Build)
-  version: '0.8.0',
+  version: '0.9.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png', // PROVISIONAL: icono de la plantilla de Expo
   scheme: 'rotllo',
