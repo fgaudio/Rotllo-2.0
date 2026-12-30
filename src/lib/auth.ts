@@ -1,11 +1,14 @@
 // Entrar, salir y borrar la cuenta (Supabase Auth, ADR-002).
-// Se entra con el email y un enlace que llega al correo: sin contraseñas ni códigos (docs/login.md).
+// Se entra con el email y un enlace que llega al correo, sin contraseñas ni códigos, o con Google
+// (docs/login.md).
 // El enlace solo vale en el móvil o navegador donde se pidió (método PKCE, docs/revision-seguridad.md S3).
 // Estas funciones nunca lanzan errores: devuelven { ok } o { ok: false, error } con un motivo
 // que las pantallas saben explicar.
 import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
+import { Platform } from 'react-native';
 
-import { supabase } from './supabase';
+import { supabase, supabaseConfigurado } from './supabase';
 
 export type ErrorAuth =
   | 'sin-servicio' // la app está en modo de ejemplo (sin claves de Supabase)
@@ -13,6 +16,7 @@ export type ErrorAuth =
   | 'espera' // demasiados intentos seguidos: hay que esperar
   | 'enlace' // el enlace del correo ha caducado, ya se usó o está incompleto
   | 'otro-dispositivo' // el enlace se pidió en otro móvil o navegador (PKCE)
+  | 'google' // no se ha podido entrar con Google
   | 'menor' // la fecha de nacimiento es de menor de 18 (lo dice la base de datos)
   | 'local' // es la única persona propietaria de un local: no puede borrar la cuenta
   | 'red'; // sin conexión o fallo del servidor
@@ -118,15 +122,56 @@ export function leerEnlace(url: string | null | undefined): Enlace {
   return { tipo: 'codigo', codigo, flujo: ES_FLUJO.test(flujo) ? flujo : null };
 }
 
-// Paso 2: la app se abre con el enlace del correo. Cambia el código por la sesión, que queda
-// abierta y guardada en el móvil. Solo funciona en el móvil o navegador donde se pidió el enlace.
+// En Android, al volver de Google el código llega dos veces: a entrarConGoogle y a la pantalla
+// /entrar/enlace. El código solo se puede cambiar una vez, así que las dos comparten el resultado.
+const canjes = new Map<string, Promise<Resultado>>();
+let ultimoCanjeado: string | null = null;
+
+async function canjear(codigo: string, flujo: string | null): Promise<Resultado> {
+  if (!supabase) return fallo('sin-servicio');
+  try {
+    if (codigo === ultimoCanjeado && (await supabase.auth.getSession()).data.session) return OK;
+    const { error } = await supabase.auth.exchangeCodeForSession(codigo, flujo ? { flowId: flujo } : undefined);
+    if (error) return fallo(tipoDeError(error, 'entrar'));
+    ultimoCanjeado = codigo;
+    return OK;
+  } catch {
+    return fallo('red');
+  }
+}
+
+// Paso 2: la app se abre con el enlace del correo (o vuelve de Google). Cambia el código por la
+// sesión, que queda abierta y guardada en el móvil. Solo funciona en el móvil o navegador donde
+// se empezó.
 export async function entrarConEnlace(url: string | null | undefined): Promise<Resultado> {
   if (!supabase) return fallo('sin-servicio');
   const enlace = leerEnlace(url);
   if (enlace.tipo !== 'codigo') return fallo('enlace');
+  const enCurso = canjes.get(enlace.codigo);
+  if (enCurso) return enCurso;
+  const canje = canjear(enlace.codigo, enlace.flujo).finally(() => canjes.delete(enlace.codigo));
+  canjes.set(enlace.codigo, canje);
+  return canje;
+}
+
+// El botón de Google solo se enseña cuando está configurado en Supabase (docs/login.md).
+export const googleDisponible = supabaseConfigurado && process.env.EXPO_PUBLIC_GOOGLE_LOGIN === '1';
+
+// Entrar con Google. En el navegador, la página se va a Google y vuelve a /entrar/enlace. En el
+// móvil se abre Google en una ventana encima de la app y, al volver, se cambia el código por la
+// sesión. Si la persona cierra la ventana, no pasa nada: { ok: true } y sigue sin sesión.
+export async function entrarConGoogle(): Promise<Resultado> {
+  if (!supabase) return fallo('sin-servicio');
+  const vuelta = urlDeVuelta();
+  const web = Platform.OS === 'web';
   try {
-    const { error } = await supabase.auth.exchangeCodeForSession(enlace.codigo, enlace.flujo ? { flowId: enlace.flujo } : undefined);
-    return error ? fallo(tipoDeError(error, 'entrar')) : OK;
+    const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: vuelta, skipBrowserRedirect: !web } });
+    if (error) return fallo('google');
+    if (web) return OK;
+    const respuesta = await WebBrowser.openAuthSessionAsync(data.url, vuelta);
+    if (respuesta.type !== 'success') return OK;
+    const resultado = await entrarConEnlace(respuesta.url);
+    return resultado.ok || resultado.error === 'red' ? resultado : fallo('google');
   } catch {
     return fallo('red');
   }

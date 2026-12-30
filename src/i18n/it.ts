@@ -593,6 +593,7 @@ export const it: Textos = {
       espera: 'Troppi tentativi di fila. Aspetta un minuto e riprova.',
       enlace: 'Quel link non è più valido o è scaduto. Chiedine un altro.',
       red: 'Non siamo riusciti a connetterci. Controlla internet e riprova.',
+      google: 'Non siamo riusciti ad accedere con Google. Riprova o usa la tua email.',
     },
     correo: {
       titulo: 'Qual è la tua email?',

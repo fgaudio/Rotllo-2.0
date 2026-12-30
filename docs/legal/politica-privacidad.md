@@ -54,6 +54,7 @@ Además de lo anterior:
 | Dato | Para qué | Base legal |
 |---|---|---|
 | **Email** | Crear tu cuenta y mandarte el enlace para entrar. No hay contraseñas | Cumplir el contrato que aceptas al registrarte (los Términos de uso, art. 6.1.b) |
+| **Si entras con Google**: el email, el nombre y la foto de tu cuenta de Google | Crear tu cuenta y dejarte entrar. La app no enseña ese nombre ni esa foto. No recibimos tu contraseña | Cumplir el contrato (art. 6.1.b) |
 | **Fecha de nacimiento** | Comprobar que tienes 18 años o más, que es la edad mínima para tener cuenta. Solo la ves tú (y el equipo de Rotllo si hay que revisarla). No se enseña a nadie ni se comparte con los locales | Cumplir el contrato (art. 6.1.b) y nuestro interés legítimo en que no entren menores en una app de ocio nocturno (art. 6.1.f) |
 | **Idioma** | Enseñarte la app en tu idioma | Cumplir el contrato (art. 6.1.b) |
 | **Planes guardados** | Que los tengas en cualquier móvil donde entres | Cumplir el contrato (art. 6.1.b) |
@@ -108,6 +109,8 @@ Solo con empresas que nos dan un servicio y que tratan los datos **por nuestra c
 | [[Sentry, cuando se conecte]] | Enterarnos de los errores de la app. Recibe datos técnicos del error, no tu email | [[REGIÓN]] |
 
 **Servicios de terceros que usas a través de Rotllo**, que tratan tus datos como **responsables independientes**, con sus propias políticas:
+
+- **«Seguir con Google».** Si entras así, Google sabe que usas Rotllo y nos manda los datos de la tabla de arriba.
 
 - **Mapas.** En el mapa de la app, tu móvil pide los trozos del mapa a **OpenFreeMap** (datos de OpenStreetMap). Ve la zona del mapa que miras y tu IP, como cualquier web.
 - **«Abrir en Google Maps o Apple Maps».** Desde «Cómo llegar» puedes abrir **Google Maps** o **Apple Maps** con el destino puesto. Lo que hagas allí lo rige su política.

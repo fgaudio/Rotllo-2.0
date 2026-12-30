@@ -593,6 +593,7 @@ export const en: Textos = {
       espera: 'Too many tries in a row. Wait a minute and try again.',
       enlace: 'That link is no longer valid or has expired. Ask for a new one.',
       red: "We couldn't connect. Check your internet and try again.",
+      google: "We couldn't sign you in with Google. Try again or use your email.",
     },
     correo: {
       titulo: "What's your email?",

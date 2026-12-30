@@ -594,6 +594,7 @@ export const es = {
       espera: 'Demasiados intentos seguidos. Espera un minuto y prueba otra vez.',
       enlace: 'Ese enlace ya no vale o ha caducado. Pide otro.',
       red: 'No hemos podido conectar. Revisa tu internet y prueba otra vez.',
+      google: 'No hemos podido entrar con Google. Prueba otra vez o usa tu email.',
     },
     correo: {
       titulo: '¿Cuál es tu email?',
