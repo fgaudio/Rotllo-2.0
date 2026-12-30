@@ -59,7 +59,23 @@ Un enlace preparado por otra persona ya no funciona: la clave que hace falta est
 - **Entrar es opcional.** La app se abre en los planes; a esta pantalla se llega desde Perfil.
 - **Menores de 18:** la app avisa y no guarda la fecha. Al salir, se borra la cuenta recién creada (solo tenía el email). Si alguien se salta la app, la base de datos lo rechaza igual.
 - **La fecha se pone una sola vez.** Para cambiarla hay que escribir a soporte (regla de la base de datos).
-- **Apple y Google:** pendientes de que existan las cuentas de desarrollador. Hasta entonces no se enseñan esos botones.
+- **Google:** el código está hecho. El botón «Seguir con Google» solo sale con `EXPO_PUBLIC_GOOGLE_LOGIN=1` (ver «Activar Google»).
+- **Apple:** pendiente de la cuenta de desarrollador. **Antes de publicar en iPhone con Google activado, hay que añadir Apple** (o dejar Google apagado en iOS): la App Store lo pide.
+
+## Activar Google
+
+Se hace una vez, con las cuentas de Google y de Supabase. No hace falta pagar nada.
+
+1. En [Google Cloud](https://console.cloud.google.com), crea un proyecto y configura la **pantalla de consentimiento** (nombre «Rotllo», email de contacto, permisos `email`, `profile` y `openid`).
+2. En **Credenciales → Crear credenciales → ID de cliente de OAuth**, elige **Aplicación web**. En «URI de redirección autorizados» pon `https://<id-del-proyecto>.supabase.co/auth/v1/callback`.
+3. En Supabase, **Authentication → Sign In / Providers → Google**: actívalo y pega el ID de cliente y el secreto. El secreto se queda ahí: nunca en el código ni en `.env`.
+4. Comprueba que las **Redirect URLs** de abajo están puestas.
+**Antes de encenderlo**, aplica la migración `20261230120000_v2_sin_nombre_de_google.sql`: sin ella, el nombre completo de Google pasaría a ser el nombre visible en las jams.
+
+5. Pon `EXPO_PUBLIC_GOOGLE_LOGIN=1` en `.env` y en las variables de EAS, y rehaz la app.
+6. Prueba en el navegador y en un Android: entrar, cerrar la ventana de Google sin entrar, y entrar con un email que ya tenía cuenta.
+
+Google nos da el email, el nombre y la foto de la cuenta; Supabase los guarda con el usuario. La app no enseña ese nombre ni esa foto: el nombre visible se sigue pidiendo aparte.
 
 ## Cuenta y datos
 
@@ -133,7 +149,7 @@ Hecha antes de subir el código. No apareció nada crítico: las reglas de la ba
 
 ## Pendiente
 
-- **Apple y Google** como formas de entrar.
+- **Apple** como forma de entrar, y **activar Google** en Supabase.
 - **Sentry**, para enterarnos de los errores que le pasen a la gente.
 - **Guardar la sesión cifrada** en el móvil (`expo-secure-store`). Ahora se guarda como recomienda Supabase por defecto; cifrarla es un extra que pide rehacer la app de pruebas.
 - **Un contacto de soporte** que enseñar en la app (hoy los mensajes dicen «escríbenos» sin decir dónde).
